@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // SWISS GRID v3.0</title>
+  <title>ORTAK FREKANS // SWISS GRID v3.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -83,7 +83,6 @@
     .live-dot.active { background: var(--accent); }
     .live-dot.green { background: var(--green); }
 
-    /* EŞLEŞME EKRANI BÖLÜMLERİ */
     .timer-cell {
       padding: 24px 16px;
       display: flex;
@@ -188,7 +187,6 @@
       word-break: break-word;
     }
 
-    /* Ses Kısma Slider Hücresi */
     .volume-cell {
       display: none;
       align-items: center;
@@ -242,7 +240,6 @@
       border: none;
     }
 
-    /* Form ve Butonlar */
     .input-cell {
       padding: 0;
       display: flex;
@@ -295,7 +292,6 @@
       color: var(--accent);
     }
 
-    /* Emoji Seçim Mazgalı */
     .emoji-grid {
       display: none;
       grid-template-columns: 1fr 1fr 1fr;
@@ -328,7 +324,6 @@
     .emoji-btn.selected { background: var(--accent); color: #fff; }
     .emoji-btn.selected span { color: #fff; }
 
-    /* Kendi Şarkımız Satırı */
     .my-track-cell {
       display: none;
       align-items: center;
@@ -352,19 +347,9 @@
     }
     .my-track-info strong { color: var(--text); }
 
-    /* ==========================================
-       SWISS GRID ANONİM CHAT EKRANI
-       ========================================== */
-    .chat-view {
-      display: none;
-    }
-    .chat-view.active {
-      display: contents;
-    }
-
-    .match-view.hidden {
-      display: none;
-    }
+    /* SWISS GRID ANONİM CHAT EKRANI */
+    .chat-view { display: none; }
+    .chat-view.active { display: contents; }
 
     .chat-banner {
       background: var(--surface);
@@ -380,9 +365,7 @@
       color: var(--muted);
       line-height: 1.5;
     }
-    .chat-tracks-summary strong {
-      color: var(--text);
-    }
+    .chat-tracks-summary strong { color: var(--text); }
 
     .chat-messages {
       height: 310px;
@@ -497,7 +480,6 @@
       color: #fff;
     }
 
-    /* Termal Fiş Modalı */
     .receipt-modal {
       position: fixed;
       inset: 0;
@@ -546,7 +528,7 @@
 <body>
 
   <div class="swiss-grid">
-    <!-- ÜST MAZGAL (ORTAK) -->
+    <!-- ÜST MAZGAL -->
     <div class="cell">
       <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // ORTAK FREKANS</div>
     </div>
@@ -554,9 +536,7 @@
       <div class="meta-label" style="justify-content:flex-end;" id="poolStatus">ID: ---</div>
     </div>
 
-    <!-- ==========================================
-         BÖLÜM A: EŞLEŞME & SAYAÇ GÖRÜNÜMÜ
-         ========================================== -->
+    <!-- EŞLEŞME EKRANI -->
     <div class="match-view" id="matchView" style="display:contents;">
       <div class="cell cell-full timer-cell">
         <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
@@ -593,13 +573,13 @@
           placeholder="https://youtube.com/watch?v=... veya Şarkı Adı"
           autocomplete="off"
         />
-        <button class="btn-swiss" id="joinBtn">FREKANSA GİR →</button>
+        <button type="button" class="btn-swiss" id="joinBtn">FREKANSA GİR →</button>
       </div>
 
       <div class="cell cell-full emoji-grid" id="emojiChoices">
-        <button class="emoji-btn" data-choice="yes">🎧<span>01 / TUTTU</span></button>
-        <button class="emoji-btn" data-choice="maybe">☁️<span>02 / BELKİ</span></button>
-        <button class="emoji-btn" data-choice="no">🥀<span>03 / GEÇ</span></button>
+        <button type="button" class="emoji-btn" data-choice="yes">🎧<span>01 / TUTTU</span></button>
+        <button type="button" class="emoji-btn" data-choice="maybe">☁️<span>02 / BELKİ</span></button>
+        <button type="button" class="emoji-btn" data-choice="no">🥀<span>03 / GEÇ</span></button>
       </div>
 
       <div class="cell cell-full my-track-cell" id="myTrackPill">
@@ -608,33 +588,27 @@
       </div>
     </div>
 
-    <!-- ==========================================
-         BÖLÜM B: ANONİM FREKANS SOHBET EKRANI
-         ========================================== -->
+    <!-- ANONİM FREKANS SOHBET EKRANI -->
     <div class="chat-view" id="chatView">
-      <!-- Eşleşen Şarkılar & Fiş Butonu -->
       <div class="cell cell-full chat-banner">
         <div class="chat-tracks-summary">
           <div>SEN [<span id="myAliasBadge">---</span>]: <strong id="chatMySong">---</strong></div>
           <div>KARŞI [<span id="partnerAliasBadge">ANONİM</span>]: <strong id="chatPartnerSong">---</strong></div>
         </div>
         <div style="display:flex; gap:6px;">
-          <button class="btn-mini" id="openReceiptFromChat">FİŞ</button>
-          <button class="btn-mini" onclick="location.reload()">ÇIK</button>
+          <button type="button" class="btn-mini" id="openReceiptFromChat">FİŞ</button>
+          <button type="button" class="btn-mini" onclick="location.reload()">ÇIK</button>
         </div>
       </div>
 
-      <!-- Mesaj Akışı -->
       <div class="cell cell-full chat-messages" id="chatMessages">
         <div class="sys-notice">ANONİM FREKANS KANALI AÇILDI // KİMLİKLER GİZLİ</div>
       </div>
 
-      <!-- Canlı Yazıyor Bilgisi -->
       <div class="cell cell-full typing-bar" id="typingBar">
         <span id="typingIndicator"></span>
       </div>
 
-      <!-- Mesaj Yazma Mazgalı -->
       <div class="cell cell-full chat-input-row">
         <input
           type="text"
@@ -644,18 +618,18 @@
           maxlength="400"
           autocomplete="off"
         />
-        <button class="chat-send-btn" id="chatSendBtn">GÖNDER →</button>
+        <button type="button" class="chat-send-btn" id="chatSendBtn">GÖNDER →</button>
       </div>
     </div>
 
-    <!-- ORTAK SES SLIDER HÜCRESİ (Hem Eşleşmede Hem Chat'te Çalışır) -->
+    <!-- ORTAK SES SLIDER HÜCRESİ -->
     <div class="cell cell-full volume-cell" id="volumeCell">
       <div class="vol-label" id="volLabel">SES: %80</div>
       <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="80" />
       <button type="button" class="unmute-btn" id="forcePlayBtn">▶ OYNAT</button>
     </div>
 
-    <!-- ALT MAZGAL (ORTAK) -->
+    <!-- ALT MAZGAL -->
     <div class="cell cell-no-bottom">
       <div class="meta-label">SWISS GRID // ANON-SYNC</div>
     </div>
@@ -684,8 +658,8 @@
       <div class="barcode"></div>
     </div>
     <div style="display:flex; gap:8px; width:320px;">
-      <button class="btn-swiss" id="goToChatBtn">SOHBETE GEÇ →</button>
-      <button class="btn-swiss" id="downloadReceiptBtn" style="background:var(--surface); color:var(--text); border:1px solid var(--grid-line);">FİŞ İNDİR</button>
+      <button type="button" class="btn-swiss" id="goToChatBtn">SOHBETE GEÇ →</button>
+      <button type="button" class="btn-swiss" id="downloadReceiptBtn" style="background:var(--surface); color:var(--text); border:1px solid var(--grid-line);">FİŞ İNDİR</button>
     </div>
   </div>
 
@@ -706,9 +680,9 @@
         }
       }
     });
+
     const sessionId = crypto.randomUUID();
 
-    // Rastgele Anonim Kod Adı Üretici
     function generateAnonAlias() {
       const prefixes = ["SİNYAL", "FREKANS", "DALGA", "YANKI", "MODÜL", "AKUSTİK", "VİNYL", "TON", "SPEKTRUM", "NABIZ"];
       const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
@@ -749,7 +723,6 @@
     const volLabel = document.getElementById("volLabel");
     const forcePlayBtn = document.getElementById("forcePlayBtn");
 
-    // YouTube IFrame API
     window.onYouTubeIframeAPIReady = function() {
       ytPlayer = new YT.Player('ytPlayer', {
         height: '180',
@@ -934,6 +907,8 @@
       });
 
       if (error) {
+        joinBtn.disabled = false;
+        entryForm.style.display = "flex";
         statusLabel.textContent = "DB HATASI: " + error.message;
         return;
       }
@@ -1089,7 +1064,7 @@
     }
 
     // ==========================================
-    // 5. KARŞILIKLI ONAY -> FİŞ + ANONİM CHAT GEÇİŞİ
+    // 5. KARŞILIKLI ONAY -> FİŞ + ANONİM CHAT
     // ==========================================
     function onMutualMatchConfirmed() {
       chatEntered = true;
@@ -1097,7 +1072,6 @@
       partnerCover.classList.add("full-clear");
       liveDot.classList.add("green");
 
-      // Fiş verilerini doldur
       document.getElementById("receiptDate").textContent = new Date().toLocaleString("tr-TR");
       document.getElementById("rMyTrack").textContent = `${myTrack.title} - ${myTrack.artist}`;
       document.getElementById("rPartnerTrack").textContent = `${partnerData.track_title} - ${partnerData.artist_name}`;
@@ -1106,10 +1080,7 @@
       const isExact = myTrack.title.toLowerCase() === partnerData.track_title.toLowerCase();
       document.getElementById("rMatchType").textContent = isExact ? "%100 AYNI ŞARKI" : "FREKANS UYUMU";
 
-      // Arka planda chat ekranını hazırla ve aç
       enterAnonymousChat();
-
-      // Fişi kısa bir an göster, kullanıcı ister indirir ister direkt sohbete geçer
       document.getElementById("receiptModal").classList.add("active");
     }
 
@@ -1147,7 +1118,6 @@
         config: { broadcast: { self: false } }
       });
 
-      // 1. Karşı taraftan gelen canlı mesajları dinle
       chatChannel.on("broadcast", { event: "chat_msg" }, (payload) => {
         const msg = payload.payload;
         if (!msg) return;
@@ -1157,7 +1127,6 @@
         appendMessageBubble(msg, false);
       });
 
-      // 2. Canlı "Yazıyor..." sinyalini dinle
       chatChannel.on("broadcast", { event: "typing" }, (payload) => {
         const senderName = payload.payload?.alias || "KARŞI SİNYAL";
         document.getElementById("partnerAliasBadge").textContent = senderName;
@@ -1209,10 +1178,8 @@
         created_at: new Date().toISOString()
       };
 
-      // Kendi ekranına anında bas
       appendMessageBubble(msgPayload, true);
 
-      // Karşı tarafa canlı yayınla gönder
       chatChannel.send({
         type: "broadcast",
         event: "chat_msg",
@@ -1236,6 +1203,30 @@
     chatSendBtn.addEventListener("click", sendChatMessage);
     chatInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") sendChatMessage();
+    });
+
+    document.getElementById("downloadReceiptBtn").addEventListener("click", async () => {
+      const canvas = await html2canvas(document.getElementById("receiptPaper"), { scale: 2, useCORS: true });
+      const link = document.createElement("a");
+      link.download = `ortak-frekans-${Date.now()}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      fetch(`${CONFIG.SUPABASE_URL}/rest/v1/youtube_pool?session_id=eq.${sessionId}`, {
+        method: "DELETE",
+        headers: {
+          "apikey": CONFIG.SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+        },
+        keepalive: true
+      });
+    });
+
+    joinBtn.addEventListener("click", handleJoin);
+    songInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleJoin();
     });
   </script>
 </body>
