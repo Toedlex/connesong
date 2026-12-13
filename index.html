@@ -1135,7 +1135,7 @@
     });
 
     // ==========================================
-    // 6. CANLI ANONİM SOHBET & "YAZIYOR..." SİSTEMİ
+    // 6. VERİTABANISIZ %100 ANONİM CANLI SOHBET (BROADCAST)
     // ==========================================
     const chatMessages = document.getElementById("chatMessages");
     const chatInput = document.getElementById("chatInput");
@@ -1147,30 +1147,17 @@
         config: { broadcast: { self: false } }
       });
 
-      // 1. Veritabanından gelen yeni mesajları dinle
-      chatChannel.on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "freq_messages",
-          filter: `room_id=eq.${roomId}`
-        },
-        (payload) => {
-          const msg = payload.new;
-          if (!msg) return;
+      // 1. Karşı taraftan gelen canlı mesajları dinle
+      chatChannel.on("broadcast", { event: "chat_msg" }, (payload) => {
+        const msg = payload.payload;
+        if (!msg) return;
 
-          // Karşı taraf mesaj gönderdiyse "yazıyor..." bilgisini anında temizle
-          if (msg.sender_session !== sessionId) {
-            typingIndicator.textContent = "";
-            document.getElementById("partnerAliasBadge").textContent = msg.sender_alias;
-          }
+        typingIndicator.textContent = "";
+        document.getElementById("partnerAliasBadge").textContent = msg.sender_alias;
+        appendMessageBubble(msg, false);
+      });
 
-          appendMessageBubble(msg);
-        }
-      );
-
-      // 2. Canlı "Yazıyor..." sinyalini dinle (Broadcast)
+      // 2. Canlı "Yazıyor..." sinyalini dinle
       chatChannel.on("broadcast", { event: "typing" }, (payload) => {
         const senderName = payload.payload?.alias || "KARŞI SİNYAL";
         document.getElementById("partnerAliasBadge").textContent = senderName;
@@ -1185,8 +1172,7 @@
       chatChannel.subscribe();
     }
 
-    function appendMessageBubble(msg) {
-      const isMine = msg.sender_session === sessionId;
+    function appendMessageBubble(msg, isMine) {
       const row = document.createElement("div");
       row.className = `msg-row ${isMine ? "mine" : "theirs"}`;
 
@@ -1195,7 +1181,6 @@
         minute: "2-digit"
       });
 
-      // XSS koruması için textContent kullanıyoruz
       const header = document.createElement("div");
       header.className = "msg-header";
       header.innerHTML = `<span>${isMine ? myAlias + " (SEN)" : msg.sender_alias}</span><span>${timeStr}</span>`;
@@ -1210,22 +1195,31 @@
       chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
-    async function sendChatMessage() {
+    function sendChatMessage() {
       const text = chatInput.value.trim();
-      if (!text || !roomId) return;
+      if (!text || !chatChannel) return;
 
       chatInput.value = "";
       chatInput.focus();
 
-      await sb.from("freq_messages").insert({
-        room_id: roomId,
+      const msgPayload = {
         sender_session: sessionId,
         sender_alias: myAlias,
-        content: text
+        content: text,
+        created_at: new Date().toISOString()
+      };
+
+      // Kendi ekranına anında bas
+      appendMessageBubble(msgPayload, true);
+
+      // Karşı tarafa canlı yayınla gönder
+      chatChannel.send({
+        type: "broadcast",
+        event: "chat_msg",
+        payload: msgPayload
       });
     }
 
-    // Yazıyor sinyali gönderimi (throttled - her 800ms'de en fazla 1 sinyal)
     chatInput.addEventListener("input", () => {
       if (!chatChannel) return;
       const now = Date.now();
@@ -1242,24 +1236,6 @@
     chatSendBtn.addEventListener("click", sendChatMessage);
     chatInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") sendChatMessage();
-    });
-
-    // Fiş İndirme
-    document.getElementById("downloadReceiptBtn").addEventListener("click", async () => {
-      const canvas = await html2canvas(document.getElementById("receiptPaper"), { scale: 2, useCORS: true });
-      const link = document.createElement("a");
-      link.download = `ortak-frekans-${Date.now()}.png`;
-      link.href = canvas.toDataURL();
-      link.click();
-    });
-
-    window.addEventListener("beforeunload", () => {
-      sb.from("youtube_pool").delete().eq("session_id", sessionId);
-    });
-
-    joinBtn.addEventListener("click", handleJoin);
-    songInput.addEventListener("keypress", (e) => {
-      if (e.key === "Enter") handleJoin();
     });
   </script>
 </body>
