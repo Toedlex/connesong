@@ -511,6 +511,11 @@
     let ytPlayer = null;
     let ytPlayerReady = false;
 
+    // Şarkı adı aramaları için garantili HTML5 Audio oynatıcı (iTunes 30sn resmi önizleme)
+    const htmlAudio = new Audio();
+    htmlAudio.crossOrigin = "anonymous";
+    htmlAudio.loop = true;
+
     const songInput = document.getElementById("songInput");
     const joinBtn = document.getElementById("joinBtn");
     const entryForm = document.getElementById("entryForm");
@@ -524,12 +529,12 @@
     const volLabel = document.getElementById("volLabel");
     const forcePlayBtn = document.getElementById("forcePlayBtn");
 
-    // YouTube IFrame API Hazır Olduğunda Player'ı Oluştur
+    // YouTube IFrame API Hazır Olduğunda Player'ı Oluştur (Origin uyarısı çözümlü)
     window.onYouTubeIframeAPIReady = function() {
       ytPlayer = new YT.Player('ytPlayer', {
         height: '180',
         width: '180',
-        videoId: '',
+        host: 'https://www.youtube.com',
         playerVars: {
           autoplay: 0,
           controls: 0,
@@ -537,7 +542,8 @@
           fs: 0,
           modestbranding: 1,
           playsinline: 1,
-          rel: 0
+          rel: 0,
+          origin: window.location.origin
         },
         events: {
           onReady: () => {
@@ -557,40 +563,70 @@
       });
     };
 
-    // Kullanıcı butona bastığı an tarayıcı ses iznini uyandır
+    // Butona basıldığı an ses izinlerini aç
     function unlockAudioContext() {
+      const vol = parseInt(volumeSlider.value, 10) / 100;
+      htmlAudio.volume = vol;
       if (ytPlayerReady && ytPlayer && typeof ytPlayer.unMute === "function") {
         ytPlayer.unMute();
         ytPlayer.setVolume(parseInt(volumeSlider.value, 10));
       }
     }
 
-    function playPartnerVideo(videoId) {
+    // Karşı tarafın müziğini başlat (YouTube ID varsa YT'den, yoksa direkt ses önizlemesinden çalar)
+    function playPartnerAudio(sourceVal) {
       volumeCell.classList.add("active");
-      if (!videoId) {
-        document.getElementById("audioState").textContent = "VİDEO ID YOK";
+      const vol = parseInt(volumeSlider.value, 10);
+
+      if (!sourceVal) {
+        document.getElementById("audioState").textContent = "SES KAYNAĞI YOK";
         return;
       }
 
-      const tryPlay = () => {
+      // 1. Eğer kaynak doğrudan ses URL'si ise (iTunes m4a preview)
+      if (sourceVal.startsWith("http")) {
+        htmlAudio.src = sourceVal;
+        htmlAudio.volume = vol / 100;
+        htmlAudio.play()
+          .then(() => {
+            document.getElementById("audioState").textContent = `ÇALIYOR (%${vol})`;
+            forcePlayBtn.style.display = "none";
+          })
+          .catch(() => {
+            document.getElementById("audioState").textContent = "OYNAT'A BASIN";
+            forcePlayBtn.style.display = "inline-block";
+          });
+        return;
+      }
+
+      // 2. Eğer kaynak 11 haneli YouTube Video ID ise
+      const tryPlayYT = () => {
         if (ytPlayerReady && ytPlayer && typeof ytPlayer.loadVideoById === "function") {
           ytPlayer.unMute();
-          ytPlayer.setVolume(parseInt(volumeSlider.value, 10));
-          ytPlayer.loadVideoById({ videoId: videoId, startSeconds: 15 });
+          ytPlayer.setVolume(vol);
+          ytPlayer.loadVideoById({ videoId: sourceVal, startSeconds: 15 });
           ytPlayer.playVideo();
-          document.getElementById("audioState").textContent = `BAŞLATILIYOR...`;
+          document.getElementById("audioState").textContent = `ÇALIYOR (%${vol})`;
+          forcePlayBtn.style.display = "none";
         } else {
-          setTimeout(tryPlay, 300);
+          setTimeout(tryPlayYT, 300);
         }
       };
-      tryPlay();
+      tryPlayYT();
     }
 
-    // Manuel Oynat Butonu (Tarayıcı autoplay'i yine de engellerse tek tıkla açar)
+    // Manuel Oynat Butonu
     forcePlayBtn.addEventListener("click", () => {
-      if (partnerData && partnerData.video_id && ytPlayerReady) {
+      if (!partnerData || !partnerData.video_id) return;
+      const vol = parseInt(volumeSlider.value, 10);
+      if (partnerData.video_id.startsWith("http")) {
+        htmlAudio.volume = vol / 100;
+        htmlAudio.play();
+        document.getElementById("audioState").textContent = `ÇALIYOR (%${vol})`;
+        forcePlayBtn.style.display = "none";
+      } else if (ytPlayerReady) {
         ytPlayer.unMute();
-        ytPlayer.setVolume(parseInt(volumeSlider.value, 10));
+        ytPlayer.setVolume(vol);
         ytPlayer.playVideo();
       }
     });
@@ -600,6 +636,8 @@
       const val = parseInt(e.target.value, 10);
       volLabel.textContent = `SES: %${val}`;
       document.getElementById("audioState").textContent = val === 0 ? "SESSİZ" : `ÇALIYOR (%${val})`;
+      
+      htmlAudio.volume = val / 100;
       if (ytPlayerReady && ytPlayer && typeof ytPlayer.setVolume === "function") {
         ytPlayer.unMute();
         ytPlayer.setVolume(val);
@@ -607,7 +645,7 @@
     });
 
     // ==========================================
-    // 2. YOUTUBE LİNKİ VEYA ŞARKI ADI -> GERÇEK VIDEO ID BULUCU
+    // 2. YOUTUBE LİNKİ VEYA ŞARKI ADI ÇÖZÜMLEYİCİ (CORS HATASIZ)
     // ==========================================
     function extractYouTubeId(url) {
       const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
@@ -615,45 +653,24 @@
       return match ? match[1] : null;
     }
 
-    async function searchYouTubeVideoId(query) {
-      // Ücretsiz açık Piped / Invidious örnekleri üzerinden ilk eşleşen YouTube video ID'sini bulur
-      const instances = [
-        "https://pipedapi.kavin.rocks/search?q=",
-        "https://pipedapi.adminforge.de/search?q="
-      ];
-      for (const base of instances) {
-        try {
-          const res = await fetch(base + encodeURIComponent(query + " audio"));
-          if (!res.ok) continue;
-          const data = await res.json();
-          const item = (data.items || []).find(i => i.url && i.url.includes("/watch?v="));
-          if (item) {
-            const vid = item.url.split("v=")[1]?.substring(0, 11);
-            if (vid) return { videoId: vid, title: item.title, artist: item.uploaderName };
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
     async function resolveTrackInput(rawInput) {
       const query = rawInput.trim();
       const ytId = extractYouTubeId(query);
 
-      // 1. Doğrudan YouTube linki girildiyse
+      // 1. Doğrudan YouTube linki yapıştırıldıysa
       if (ytId) {
         try {
           const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${ytId}`);
           const data = await res.json();
           return {
-            videoId: ytId,
+            audioSource: ytId, // 11 haneli YT Video ID
             title: data.title || "YouTube Parçası",
             artist: data.author_name || "YouTube",
             cover: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
           };
         } catch {
           return {
-            videoId: ytId,
+            audioSource: ytId,
             title: "YouTube Frekansı",
             artist: "YouTube Kaynağı",
             cover: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
@@ -661,17 +678,14 @@
         }
       }
 
-      // 2. Şarkı adı yazıldıysa önce YouTube video ID'sini bul (karşı tarafta ses çalabilmesi için)
-      const ytFound = await searchYouTubeVideoId(query);
-
-      // Kapak görseli ve temiz isim için iTunes Search'e de bak
+      // 2. Şarkı / Sanatçı adı yazıldıysa (CORS destekli iTunes Search API -> kapak + gerçek ses önizlemesi)
       try {
         const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`);
         const data = await res.json();
         if (data.results && data.results.length > 0) {
           const track = data.results[0];
           return {
-            videoId: ytFound ? ytFound.videoId : null,
+            audioSource: track.previewUrl || null, // Doğrudan çalabilen m4a ses linki
             title: track.trackName,
             artist: track.artistName,
             cover: track.artworkUrl100.replace("100x100bb", "500x500bb")
@@ -679,17 +693,8 @@
         }
       } catch (e) {}
 
-      if (ytFound) {
-        return {
-          videoId: ytFound.videoId,
-          title: ytFound.title,
-          artist: ytFound.artist || "YouTube",
-          cover: `https://i.ytimg.com/vi/${ytFound.videoId}/hqdefault.jpg`
-        };
-      }
-
       return {
-        videoId: null,
+        audioSource: null,
         title: query,
         artist: "Özel Frekans",
         cover: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400&q=80"
@@ -706,9 +711,7 @@
         return;
       }
 
-      // Kullanıcı etkileşimi anında ses bağlamını aç
       unlockAudioContext();
-
       joinBtn.disabled = true;
       statusLabel.textContent = "SİNYAL ÇÖZÜMLENİYOR...";
 
@@ -724,7 +727,7 @@
 
       const { error } = await sb.from("youtube_pool").insert({
         session_id: sessionId,
-        video_id: myTrack.videoId,
+        video_id: myTrack.audioSource,
         track_title: myTrack.title,
         artist_name: myTrack.artist,
         cover_url: myTrack.cover,
@@ -815,8 +818,8 @@
       document.getElementById("poolStatus").textContent = "SYS: BAĞLI";
       document.getElementById("signalState").textContent = "KİLİTLENDİ";
 
-      // Karşı tarafın YouTube videosunu sesli başlat
-      playPartnerVideo(partnerData.video_id);
+      // Karşı tarafın şarkısını başlat
+      playPartnerAudio(partnerData.video_id);
 
       const isSame = partnerData.track_title.toLowerCase() === myTrack.title.toLowerCase();
       statusLabel.textContent = isSame
@@ -882,6 +885,9 @@
       volumeCell.classList.remove("active");
       document.getElementById("signalState").textContent = "KOPTU";
       document.getElementById("audioState").textContent = "KAPALI";
+      
+      htmlAudio.pause();
+      htmlAudio.currentTime = 0;
       if (ytPlayerReady && ytPlayer && typeof ytPlayer.stopVideo === "function") {
         ytPlayer.stopVideo();
       }
