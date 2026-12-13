@@ -3,251 +3,378 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // YouTube Eşleşme</title>
+  <title>ORTAK FREKANS // SWISS GRID v2.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     :root {
-      --bg: #0b0b0c;
-      --surface: #131316;
-      --border: #242429;
-      --text: #ededf0;
-      --muted: #7c7c87;
-      --accent: #ff3b3b;
-      --green: #22c55e;
+      --bg: #0a0a0a;
+      --grid-line: #262626;
+      --surface: #111111;
+      --text: #f2f2f2;
+      --muted: #737373;
+      --accent: #ff2e00; /* Uluslararası Tipografik Stil Kırmızısı */
+      --green: #00e676;
       --receipt-bg: #f4f1ea;
-      --receipt-ink: #181818;
+      --receipt-ink: #111111;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0 !important; /* Saf İsveç Mazgal keskinliği */
+    }
 
     body {
       background-color: var(--bg);
       color: var(--text);
-      font-family: 'Inter', sans-serif;
-      height: 100dvh;
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100dvh;
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      padding: 24px;
-      overflow: hidden;
+      padding: 16px;
       user-select: none;
+      /* Arka plan ince teknik mazgal dokusu */
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
     }
 
-    header {
+    /* Ana İsveç Mazgal Çerçevesi */
+    .swiss-grid {
       width: 100%;
-      max-width: 440px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
+      max-width: 460px;
+      background: var(--bg);
+      border: 1px solid var(--grid-line);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .cell {
+      border-bottom: 1px solid var(--grid-line);
+      padding: 14px 16px;
+    }
+
+    .cell-right {
+      border-left: 1px solid var(--grid-line);
+    }
+
+    .cell-full {
+      grid-column: span 2;
+    }
+
+    .cell-no-bottom {
+      border-bottom: none;
+    }
+
+    /* Üst Bilgi Hücreleri */
+    .meta-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
       color: var(--muted);
-      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .live-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+      width: 8px;
+      height: 8px;
       background: var(--muted);
-      margin-right: 6px;
-      transition: background 0.3s;
+      display: inline-block;
     }
     .live-dot.active {
       background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
     }
 
-    main {
-      width: 100%;
-      max-width: 440px;
+    /* Büyük Milisaniye Sayacı */
+    .timer-cell {
+      padding: 24px 16px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 22px;
+      gap: 8px;
     }
 
     .timer-box {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 38px;
-      font-weight: 400;
-      letter-spacing: -0.03em;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 46px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1;
       color: var(--text);
     }
     .timer-ms {
-      font-size: 18px;
-      color: var(--muted);
+      font-size: 22px;
+      color: var(--accent);
     }
 
     .status-label {
-      font-size: 13px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
       color: var(--muted);
-      letter-spacing: 0.02em;
-      min-height: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-height: 16px;
     }
 
-    /* Albüm Kapağı & Nabız Alanı */
+    /* Görsel Sahne + Teknik Bilgiler Mazgalı */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      padding: 0;
+    }
+
     .visual-stage {
       position: relative;
-      width: 190px;
-      height: 190px;
-      border-radius: 20px;
+      width: 180px;
+      height: 180px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border-right: 1px solid var(--grid-line);
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      transition: all 0.6s ease;
     }
 
     .partner-cover {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      filter: blur(28px) brightness(0.45);
+      filter: blur(26px) grayscale(40%) brightness(0.45);
       transform: scale(1.18);
       transition: filter 1.2s ease, transform 1.2s ease;
       opacity: 0;
     }
     .partner-cover.visible { opacity: 1; }
-    .partner-cover.half-clear { filter: blur(11px) brightness(0.75); }
-    .partner-cover.full-clear { filter: blur(0px) brightness(1); transform: scale(1); }
+    .partner-cover.half-clear { filter: blur(10px) grayscale(15%) brightness(0.75); }
+    .partner-cover.full-clear { filter: blur(0px) grayscale(0%) brightness(1); transform: scale(1); }
 
-    .pulse-ring {
+    .crosshair {
       position: absolute;
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.2);
-      animation: pulse 2s infinite ease-out;
+      width: 24px;
+      height: 24px;
+      border: 1px solid rgba(255,255,255,0.25);
+      pointer-events: none;
     }
 
-    @keyframes pulse {
-      0% { transform: scale(0.8); opacity: 0.8; }
-      100% { transform: scale(2.1); opacity: 0; }
-    }
-
-    /* Şarkı Giriş Formu */
-    .input-group {
-      width: 100%;
+    .stage-info {
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      justify-content: space-between;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+    }
+
+    .info-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .info-block span {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+    }
+    .info-block strong {
+      color: var(--text);
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    /* Ses Kısma Slider Hücresi */
+    .volume-cell {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+    }
+    .volume-cell.active {
+      display: flex;
+    }
+
+    .vol-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+      min-width: 72px;
+    }
+
+    input[type="range"].swiss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--grid-line);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].swiss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 18px;
+      background: var(--accent);
+      cursor: pointer;
+      border: none;
+    }
+    input[type="range"].swiss-slider::-moz-range-thumb {
+      width: 12px;
+      height: 18px;
+      background: var(--accent);
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Form ve Butonlar */
+    .input-cell {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
     }
 
     .song-input {
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--bg);
+      border: none;
+      border-bottom: 1px solid var(--grid-line);
       color: var(--text);
-      padding: 14px 16px;
-      border-radius: 14px;
-      font-family: 'Inter', sans-serif;
-      font-size: 13px;
+      padding: 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
       outline: none;
-      transition: border-color 0.2s;
-    }
-    .song-input:focus {
-      border-color: var(--text);
     }
     .song-input::placeholder {
       color: var(--muted);
     }
+    .song-input:focus {
+      background: var(--surface);
+    }
 
-    .btn-primary {
+    .btn-swiss {
+      width: 100%;
       background: var(--text);
       color: var(--bg);
       border: none;
-      padding: 14px 28px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 500;
+      padding: 16px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       cursor: pointer;
-      transition: transform 0.15s, opacity 0.2s;
+      transition: background 0.15s, color 0.15s;
     }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-primary:active { transform: scale(0.97); }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-swiss:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-swiss:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
 
-    /* Kendi Seçtiğimiz Şarkı Kartı */
-    .my-track-pill {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      max-width: 100%;
-    }
-    .my-track-pill img {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-    .my-track-text {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--muted);
-    }
-    .my-track-text strong { color: var(--text); font-weight: 500; }
-
-    /* Soft Emoji Seçim Arayüzü */
-    .emoji-choices {
+    /* Emoji Seçim Mazgalı */
+    .emoji-grid {
       display: none;
-      gap: 14px;
-      margin-top: 4px;
+      grid-template-columns: 1fr 1fr 1fr;
+      padding: 0;
     }
-    .emoji-choices.active { display: flex; }
+    .emoji-grid.active {
+      display: grid;
+    }
 
     .emoji-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 20px;
-      font-size: 22px;
+      background: var(--bg);
+      border: none;
+      border-right: 1px solid var(--grid-line);
+      padding: 18px 8px;
+      font-size: 20px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
       color: var(--text);
-      transition: all 0.2s;
+      transition: background 0.15s;
+    }
+    .emoji-btn:last-child {
+      border-right: none;
     }
     .emoji-btn span {
-      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
       color: var(--muted);
-      font-family: 'JetBrains Mono', monospace;
     }
     .emoji-btn:hover {
-      border-color: var(--text);
-      transform: translateY(-2px);
+      background: var(--surface);
     }
     .emoji-btn.selected {
-      border-color: var(--green);
-      background: rgba(34, 197, 94, 0.12);
+      background: var(--accent);
+      color: #fff;
+    }
+    .emoji-btn.selected span {
+      color: #fff;
+    }
+
+    /* Kendi Şarkımız Satırı */
+    .my-track-cell {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .my-track-cell.active {
+      display: flex;
+    }
+    .my-track-cell img {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      border: 1px solid var(--grid-line);
+    }
+    .my-track-info {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .my-track-info strong {
+      color: var(--text);
+    }
+
+    /* Gizli YouTube Oynatıcı */
+    #ytHiddenWrap {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
     }
 
     /* Termal Fiş Modalı */
     .receipt-modal {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.85);
+      background: rgba(0,0,0,0.9);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
+      gap: 16px;
       padding: 20px;
       z-index: 50;
     }
@@ -256,119 +383,143 @@
     .receipt-paper {
       background: var(--receipt-bg);
       color: var(--receipt-ink);
-      width: 310px;
+      width: 320px;
       padding: 24px 20px;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'IBM Plex Mono', monospace;
       font-size: 11px;
       line-height: 1.55;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      border: 1px solid #000;
     }
     .receipt-divider {
-      border-top: 1px dashed #888;
+      border-top: 1px dashed #666;
       margin: 12px 0;
     }
     .receipt-title {
-      font-size: 14px;
-      font-weight: 600;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
       text-align: center;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
     }
     .barcode {
       height: 34px;
       margin-top: 14px;
       background: repeating-linear-gradient(
         90deg,
-        #181818 0px, #181818 2px,
+        #111 0px, #111 2px,
         transparent 2px, transparent 5px,
-        #181818 5px, #181818 6px,
+        #111 5px, #111 6px,
         transparent 6px, transparent 9px
       );
-    }
-
-    /* Gizli YouTube Oynatıcı (Eşleşince arka planda çalmak için) */
-    #ytPlayerContainer {
-      position: fixed;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    footer {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--muted);
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div><span class="live-dot" id="liveDot"></span>ORTAK FREKANS</div>
-    <div id="poolCounter">HAVUZ: AKTİF</div>
-  </header>
-
-  <main>
-    <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
-    <div class="status-label" id="statusLabel">şu an aklındaki şarkıyı veya youtube linkini bırak</div>
-
-    <div class="visual-stage" id="visualStage">
-      <div class="pulse-ring" id="pulseRing"></div>
-      <img id="partnerCover" class="partner-cover" src="" alt="" crossorigin="anonymous" />
+  <div class="swiss-grid">
+    <!-- Satır 1: Üst Mazgal -->
+    <div class="cell">
+      <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // ORTAK FREKANS</div>
+    </div>
+    <div class="cell cell-right" style="text-align:right;">
+      <div class="meta-label" style="justify-content:flex-end;" id="poolStatus">SYS: HAZIR</div>
     </div>
 
-    <!-- Şarkı Giriş Alanı -->
-    <div class="input-group" id="entryForm">
+    <!-- Satır 2: Sayaç ve Durum -->
+    <div class="cell cell-full timer-cell">
+      <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
+      <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI GİRİNİZ</div>
+    </div>
+
+    <!-- Satır 3: İkili Görsel & Telemetri Hücresi -->
+    <div class="cell cell-full stage-grid">
+      <div class="visual-stage">
+        <div class="crosshair"></div>
+        <img id="partnerCover" class="partner-cover" src="" alt="" crossorigin="anonymous" />
+      </div>
+      <div class="stage-info">
+        <div class="info-block">
+          <span>KARŞI SİNYAL</span>
+          <strong id="signalState">BEKLENİYOR</strong>
+        </div>
+        <div class="info-block">
+          <span>SANATÇI / KAYNAK</span>
+          <strong id="artistHint">---</strong>
+        </div>
+        <div class="info-block">
+          <span>SES AKIŞI</span>
+          <strong id="audioState">KAPALI</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Satır 4: Ses Kısma / Açma Slider Hücresi (Eşleşince açılır) -->
+    <div class="cell cell-full volume-cell" id="volumeCell">
+      <div class="vol-label" id="volLabel">SES: %80</div>
+      <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="80" />
+    </div>
+
+    <!-- Satır 5: Giriş Formu -->
+    <div class="cell cell-full input-cell" id="entryForm">
       <input
         type="text"
         id="songInput"
         class="song-input"
-        placeholder="YouTube linki yapıştır veya 'Sanatçı - Şarkı' yaz..."
+        placeholder="https://youtube.com/watch?v=... veya Şarkı Adı"
         autocomplete="off"
       />
-      <button class="btn-primary" id="joinBtn">Frekansa Gir</button>
+      <button class="btn-swiss" id="joinBtn">FREKANSA GİR →</button>
     </div>
 
-    <!-- 15. Saniye Belirsiz Emoji Karar Alanı -->
-    <div class="emoji-choices" id="emojiChoices">
-      <button class="emoji-btn" data-choice="yes">🎧<span>tuttu</span></button>
-      <button class="emoji-btn" data-choice="maybe">☁️<span>belki</span></button>
-      <button class="emoji-btn" data-choice="no">🥀<span>geç</span></button>
+    <!-- Satır 6: 15. Saniye Emoji Karar Hücresi -->
+    <div class="cell cell-full emoji-grid" id="emojiChoices">
+      <button class="emoji-btn" data-choice="yes">🎧<span>01 / TUTTU</span></button>
+      <button class="emoji-btn" data-choice="maybe">☁️<span>02 / BELKİ</span></button>
+      <button class="emoji-btn" data-choice="no">🥀<span>03 / GEÇ</span></button>
     </div>
 
-    <!-- Kullanıcının Kendi Bıraktığı Şarkı -->
-    <div class="my-track-pill" id="myTrackPill" style="display:none;">
+    <!-- Satır 7: Kullanıcının Kendi Bıraktığı Şarkı -->
+    <div class="cell cell-full my-track-cell" id="myTrackPill">
       <img id="myCover" src="" alt="">
-      <div class="my-track-text" id="myTrackText">yükleniyor...</div>
+      <div class="my-track-info" id="myTrackText">yükleniyor...</div>
     </div>
-  </main>
 
-  <footer>SESSİZ EŞLEŞME PROTOKOLÜ // YT-SYNC</footer>
+    <!-- Alt Bilgi Satırı -->
+    <div class="cell cell-no-bottom">
+      <div class="meta-label">SWISS GRID // 2026</div>
+    </div>
+    <div class="cell cell-right cell-no-bottom" style="text-align:right;">
+      <div class="meta-label" style="justify-content:flex-end;">AUDIO SYNC ON</div>
+    </div>
+  </div>
 
-  <div id="ytPlayerContainer"></div>
+  <!-- YouTube IFrame API Oynatıcı Yuvası -->
+  <div id="ytHiddenWrap">
+    <div id="ytPlayer"></div>
+  </div>
 
-  <!-- Termal Fiş Ekranı -->
+  <!-- Termal Fiş Modalı -->
   <div class="receipt-modal" id="receiptModal">
     <div class="receipt-paper" id="receiptPaper">
-      <div class="receipt-title">ORTAK FREKANS FİŞİ</div>
-      <div style="text-align:center; font-size:10px; opacity:0.7;" id="receiptDate"></div>
+      <div class="receipt-title">ORTAK FREKANS // FİŞ</div>
+      <div style="text-align:center; font-size:10px; opacity:0.7; margin-top:2px;" id="receiptDate"></div>
       <div class="receipt-divider"></div>
-      <div><strong>SENİN FREKANSIN:</strong><br><span id="rMyTrack"></span></div>
-      <div style="margin-top:8px;"><strong>KARŞI FREKANS:</strong><br><span id="rPartnerTrack"></span></div>
+      <div><strong>[01] SENİN FREKANSIN:</strong><br><span id="rMyTrack"></span></div>
+      <div style="margin-top:8px;"><strong>[02] KARŞI FREKANS:</strong><br><span id="rPartnerTrack"></span></div>
       <div class="receipt-divider"></div>
       <div style="display:flex; justify-content:space-between;">
-        <span>UYUM DURUMU:</span>
+        <span>DURUM:</span>
         <span id="rMatchType">FREKANS TUTTU</span>
       </div>
       <div style="display:flex; justify-content:space-between;">
-        <span>BAĞLANTI SÜRESİ:</span>
+        <span>SÜRE:</span>
         <span>15.00 SN</span>
       </div>
       <div class="barcode"></div>
     </div>
-    <div style="display:flex; gap:10px;">
-      <button class="btn-primary" id="downloadReceiptBtn">Fişi Kaydet (PNG)</button>
-      <button class="btn-primary" style="background:var(--surface); color:var(--text); border:1px solid var(--border);" onclick="location.reload()">Yeni Frekans</button>
+    <div style="display:flex; gap:8px; width:320px;">
+      <button class="btn-swiss" id="downloadReceiptBtn">FİŞİ İNDİR</button>
+      <button class="btn-swiss" style="background:var(--surface); color:var(--text); border:1px solid var(--grid-line);" onclick="location.reload()">YENİLE</button>
     </div>
   </div>
 
@@ -390,6 +541,8 @@
     let timerInterval = null;
     let startTime = null;
     let myDecision = null;
+    let ytPlayer = null;
+    let ytApiReady = false;
 
     const songInput = document.getElementById("songInput");
     const joinBtn = document.getElementById("joinBtn");
@@ -399,6 +552,70 @@
     const liveDot = document.getElementById("liveDot");
     const partnerCover = document.getElementById("partnerCover");
     const emojiChoices = document.getElementById("emojiChoices");
+    const volumeCell = document.getElementById("volumeCell");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const volLabel = document.getElementById("volLabel");
+
+    // YouTube IFrame API Hazır Olduğunda
+    function onYouTubeIframeAPIReady() {
+      ytApiReady = true;
+    }
+
+    // Karşı tarafın müziğini sesli başlatma fonksiyonu
+    function startPartnerAudio(videoId, fallbackQuery) {
+      volumeCell.classList.add("active");
+      document.getElementById("audioState").textContent = "ÇALIYOR (%80)";
+
+      const initialVol = parseInt(volumeSlider.value, 10);
+
+      if (!ytApiReady) return;
+
+      // Eğer doğrudan videoId varsa direkt onu oynat, yoksa şarkı adıyla arama oynatıcısı aç
+      const playerConfig = {
+        height: '200',
+        width: '200',
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          playsinline: 1
+        },
+        events: {
+          onReady: (event) => {
+            event.target.setVolume(initialVol);
+            if (videoId) {
+              event.target.loadVideoById(videoId);
+            } else {
+              event.target.loadPlaylist({
+                listType: 'search',
+                list: fallbackQuery
+              });
+            }
+            event.target.playVideo();
+          }
+        }
+      };
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.setVolume(initialVol);
+        if (videoId) {
+          ytPlayer.loadVideoById(videoId);
+        } else {
+          ytPlayer.loadPlaylist({ listType: 'search', list: fallbackQuery });
+        }
+      } else {
+        ytPlayer = new YT.Player('ytPlayer', playerConfig);
+      }
+    }
+
+    // Ses Kısma / Açma Slider Kontrolü
+    volumeSlider.addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      volLabel.textContent = `SES: %${val}`;
+      document.getElementById("audioState").textContent = val === 0 ? "SESSİZ" : `ÇALIYOR (%${val})`;
+      if (ytPlayer && typeof ytPlayer.setVolume === "function") {
+        ytPlayer.setVolume(val);
+      }
+    });
 
     // ==========================================
     // 2. YOUTUBE LİNKİ VEYA ŞARKI ADI ÇÖZÜMLEYİCİ
@@ -413,7 +630,6 @@
       const query = rawInput.trim();
       const ytId = extractYouTubeId(query);
 
-      // 1. Doğrudan YouTube linki girildiyse
       if (ytId) {
         try {
           const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${ytId}`);
@@ -428,13 +644,12 @@
           return {
             videoId: ytId,
             title: "YouTube Frekansı",
-            artist: "Bilinmeyen Kanal",
+            artist: "YouTube Kaynağı",
             cover: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
           };
         }
       }
 
-      // 2. Şarkı / Sanatçı adı yazıldıysa (Ücretsiz iTunes Search ile kapak + tam isim bul)
       try {
         const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`);
         const data = await res.json();
@@ -447,11 +662,8 @@
             cover: track.artworkUrl100.replace("100x100bb", "500x500bb")
           };
         }
-      } catch (e) {
-        console.warn("Metadata çekilemedi, düz metin kullanılıyor.");
-      }
+      } catch (e) {}
 
-      // 3. Hiçbiri bulunamazsa kullanıcının yazdığını doğrudan kullan
       const parts = query.split("-");
       return {
         videoId: null,
@@ -462,29 +674,28 @@
     }
 
     // ==========================================
-    // 3. HAVUZA GİRİŞ & OTOMATİK EŞLEŞME
+    // 3. HAVUZA GİRİŞ & EŞLEŞME
     // ==========================================
     async function handleJoin() {
       const val = songInput.value.trim();
       if (!val) {
-        statusLabel.textContent = "önce bir şarkı adı veya youtube linki yaz.";
+        statusLabel.textContent = "HATA: ŞARKI ADI VEYA LINK BOŞ OLAMAZ";
         return;
       }
 
       joinBtn.disabled = true;
-      statusLabel.textContent = "frekans çözümleniyor...";
+      statusLabel.textContent = "SİNYAL ÇÖZÜMLENİYOR...";
 
       myTrack = await resolveTrackInput(val);
 
       entryForm.style.display = "none";
       liveDot.classList.add("active");
+      document.getElementById("poolStatus").textContent = "SYS: HAVUZDA";
 
-      // Kendi şarkımızı altta göster
-      document.getElementById("myTrackPill").style.display = "flex";
+      document.getElementById("myTrackPill").classList.add("active");
       document.getElementById("myCover").src = myTrack.cover;
-      document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.title}</strong> — ${myTrack.artist}`;
+      document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.title}</strong> // ${myTrack.artist}`;
 
-      // Veritabanına yaz
       const { error } = await sb.from("youtube_pool").insert({
         session_id: sessionId,
         video_id: myTrack.videoId,
@@ -495,7 +706,7 @@
       });
 
       if (error) {
-        statusLabel.textContent = "Bağlantı hatası: " + error.message;
+        statusLabel.textContent = "DB HATASI: " + error.message;
         return;
       }
 
@@ -504,7 +715,8 @@
     }
 
     async function findMatch() {
-      statusLabel.textContent = "aynı frekansta biri aranıyor...";
+      statusLabel.textContent = "AYNI FREKANSTA BİRİ ARANIYOR...";
+      document.getElementById("signalState").textContent = "TARANIYOR...";
 
       const { data: waiters } = await sb
         .from("youtube_pool")
@@ -514,7 +726,6 @@
         .limit(10);
 
       if (waiters && waiters.length > 0) {
-        // Önce aynı şarkı veya aynı sanatçıyı giren biri var mı kontrol et
         let target = waiters.find(w =>
           w.track_title.toLowerCase() === myTrack.title.toLowerCase() ||
           w.artist_name.toLowerCase() === myTrack.artist.toLowerCase()
@@ -558,7 +769,7 @@
 
           if (partnerData && row.session_id === partnerData.session_id) {
             if (row.status === "rejected") {
-              endConnection("karşı frekans bağlantıyı kesti.");
+              endConnection("KARŞI FREKANS BAĞLANTIYI KESTİ");
             } else if (row.status === "approved" && myDecision) {
               showThermalReceipt();
             }
@@ -568,28 +779,26 @@
     }
 
     // ==========================================
-    // 4. KADEMELİ AÇILIM & ARKA PLAN YOUTUBE SESİ
+    // 4. KADEMELİ AÇILIM & MÜZİK BAŞLATMA
     // ==========================================
-    function playBackgroundYouTube(videoId) {
-      if (!videoId) return;
-      const container = document.getElementById("ytPlayerContainer");
-      container.innerHTML = `<iframe width="200" height="200" src="https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0" allow="autoplay"></iframe>`;
-    }
-
     function startSessionFlow() {
       startTime = performance.now();
       partnerCover.src = partnerData.cover_url;
       partnerCover.classList.add("visible");
 
-      // Karşı taraf YouTube linki girdiyse şarkıyı arka planda çalmaya başla
-      if (partnerData.video_id) {
-        playBackgroundYouTube(partnerData.video_id);
-      }
+      document.getElementById("poolStatus").textContent = "SYS: BAĞLI";
+      document.getElementById("signalState").textContent = "KİLİTLENDİ";
+
+      // Her iki taraf için de karşı tarafın müziğini başlat
+      startPartnerAudio(
+        partnerData.video_id,
+        `${partnerData.artist_name} ${partnerData.track_title}`
+      );
 
       const isSame = partnerData.track_title.toLowerCase() === myTrack.title.toLowerCase();
       statusLabel.textContent = isSame
-        ? "TAM İSABET: aynı şarkıyı bıraktınız..."
-        : "frekans yakalandı. karşı tarafın şarkısı açılıyor...";
+        ? "TAM İSABET: AYNI ŞARKIDASINIZ"
+        : "FREKANS YAKALANDI // KARŞI ŞARKI ÇALIYOR";
 
       timerInterval = setInterval(() => {
         const elapsed = (performance.now() - startTime) / 1000;
@@ -597,13 +806,13 @@
 
         if (elapsed >= 5 && elapsed < 15) {
           partnerCover.classList.add("half-clear");
-          statusLabel.textContent = `karşı frekans: ${partnerData.artist_name}`;
+          document.getElementById("artistHint").textContent = partnerData.artist_name;
         }
 
         if (elapsed >= 15) {
           clearInterval(timerInterval);
           timerDisplay.innerHTML = `00:15<span class="timer-ms">.00</span>`;
-          statusLabel.textContent = "frekans tuttu mu? karar ver.";
+          statusLabel.textContent = "KARAR ANI // FREKANS TUTTU MU?";
           emojiChoices.classList.add("active");
         }
       }, 30);
@@ -623,12 +832,12 @@
 
         if (choice === "no") {
           await sb.from("youtube_pool").update({ status: "rejected" }).eq("session_id", sessionId);
-          endConnection("frekans kapatıldı.");
+          endConnection("FREKANS KAPATILDI");
           return;
         }
 
         myDecision = choice;
-        statusLabel.textContent = "karşı tarafın onayı bekleniyor...";
+        statusLabel.textContent = "KARŞI TARAFIN ONAYI BEKLENİYOR...";
         await sb.from("youtube_pool").update({ status: "approved" }).eq("session_id", sessionId);
 
         const { data: partnerCheck } = await sb
@@ -647,14 +856,19 @@
       clearInterval(timerInterval);
       emojiChoices.classList.remove("active");
       partnerCover.classList.remove("visible");
-      document.getElementById("ytPlayerContainer").innerHTML = "";
+      volumeCell.classList.remove("active");
+      document.getElementById("signalState").textContent = "KOPTU";
+      document.getElementById("audioState").textContent = "KAPALI";
+      if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
+        ytPlayer.stopVideo();
+      }
       statusLabel.textContent = msg;
     }
 
     function showThermalReceipt() {
       emojiChoices.classList.remove("active");
       partnerCover.classList.add("full-clear");
-      statusLabel.textContent = "ortak frekans mühürlendi.";
+      statusLabel.textContent = "ORTAK FREKANS MÜHÜRLENDİ";
 
       document.getElementById("receiptDate").textContent = new Date().toLocaleString("tr-TR");
       document.getElementById("rMyTrack").textContent = `${myTrack.title} - ${myTrack.artist}`;
