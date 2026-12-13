@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // SWISS GRID v4.2</title>
+  <title>CONNESONG by GZLBLG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -555,7 +555,7 @@
   <div class="swiss-grid">
     <!-- SATIR 1: ÜST MAZGAL (CANLI USER SAYACI + KOD ADI) -->
     <div class="cell">
-      <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // ORTAK FREKANS</div>
+      <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // CONNESONG</div>
     </div>
     <div class="cell cell-right" style="display:flex; justify-content:flex-end; align-items:center; gap:10px;">
       <div class="meta-label"><span class="live-dot green"></span><span id="onlineCount">1 AKTİF</span></div>
@@ -659,7 +659,7 @@
 
     <!-- ALT MAZGAL -->
     <div class="cell cell-no-bottom">
-      <div class="meta-label">SWISS GRID // ANON-SYNC</div>
+      <div class="meta-label">CONNESONG</div>
     </div>
     <div class="cell cell-right cell-no-bottom" style="text-align:right;">
       <div class="meta-label" style="justify-content:flex-end;" id="footerStatus">ANS // GZLBLG 2027</div>
@@ -712,7 +712,7 @@
     const sessionId = crypto.randomUUID();
 
     function generateAnonAlias() {
-      const prefixes = ["SİNYAL", "FREKANS", "DALGA", "YANKI", "MODÜL", "AKUSTİK", "VİNYL", "TON", "SPEKTRUM", "NABIZ"];
+      const prefixes = ["SİNYAL", "FREKANS", "DALGA", "YANKI", "MODÜL", "AKUSTİK", "VINYL", "TON", "SPEKTRUM", "NABIZ"];
       const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
       const num = Math.floor(100 + Math.random() * 899);
       return `${prefix}-${num}`;
