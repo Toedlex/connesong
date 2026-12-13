@@ -307,6 +307,23 @@
       border-color: var(--accent);
       color: var(--accent);
     }
+	.btn-exit {
+      background: rgba(255, 46, 0, 0.12);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-exit:hover {
+      background: var(--accent);
+      color: #fff;
+    }
 
     /* EMOJİ SEÇİM MAZGALI */
     .emoji-grid {
@@ -396,10 +413,23 @@
       gap: 12px;
       background: var(--bg);
       scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent) var(--surface);
     }
 
-    .chat-messages::-webkit-scrollbar { width: 4px; }
-    .chat-messages::-webkit-scrollbar-thumb { background: var(--grid-line); }
+    .chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-messages::-webkit-scrollbar-track {
+      background: var(--surface);
+      border-left: 1px solid var(--grid-line);
+    }
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--grid-line);
+    }
+    .chat-messages::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
 
     .msg-row {
       display: flex;
@@ -626,7 +656,7 @@
       </div>
       <div style="display:flex; gap:6px; flex-shrink:0;">
         <button type="button" class="btn-mini" id="openReceiptFromChat">FİŞ</button>
-        <button type="button" class="btn-mini" id="leaveChatBtn">ÇIK</button>
+        <button type="button" class="btn-exit" id="leaveChatBtn">✕ ÇIK</button>
       </div>
     </div>
 
