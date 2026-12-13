@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // SWISS GRID v3.2</title>
+  <title>ORTAK FREKANS // SWISS GRID v4.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -45,6 +45,7 @@
       background-size: 32px 32px;
     }
 
+    /* ANA SWISS GRID ÇERÇEVESİ */
     .swiss-grid {
       width: 100%;
       max-width: 460px;
@@ -62,6 +63,7 @@
     .cell-right { border-left: 1px solid var(--grid-line); }
     .cell-full { grid-column: span 2; }
     .cell-no-bottom { border-bottom: none; }
+    .hidden { display: none !important; }
 
     .meta-label {
       font-family: 'IBM Plex Mono', monospace;
@@ -83,6 +85,7 @@
     .live-dot.active { background: var(--accent); }
     .live-dot.green { background: var(--green); }
 
+    /* SAYAÇ HÜCRESİ */
     .timer-cell {
       padding: 24px 16px;
       display: flex;
@@ -109,9 +112,10 @@
       min-height: 16px;
     }
 
+    /* GÖRSEL & TELEMETRİ MAZGALI */
     .stage-grid {
       display: grid;
-      grid-template-columns: 180px 1fr;
+      grid-template-columns: 180px minmax(0, 1fr);
       padding: 0;
     }
 
@@ -163,18 +167,21 @@
     }
 
     .stage-info {
-      padding: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 8px;
       font-family: 'IBM Plex Mono', monospace;
       font-size: 11px;
+      min-width: 0;
+      height: 180px;
     }
 
     .info-block {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
     .info-block span {
       color: var(--muted);
@@ -184,17 +191,23 @@
     .info-block strong {
       color: var(--text);
       font-weight: 500;
+      font-size: 11px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
       word-break: break-word;
     }
 
+    /* SES SLIDER HÜCRESİ */
     .volume-cell {
-      display: none;
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       background: var(--surface);
     }
-    .volume-cell.active { display: flex; }
 
     .vol-label {
       font-family: 'IBM Plex Mono', monospace;
@@ -240,6 +253,7 @@
       border: none;
     }
 
+    /* GİRİŞ FORMU */
     .input-cell {
       padding: 0;
       display: flex;
@@ -292,12 +306,12 @@
       color: var(--accent);
     }
 
+    /* EMOJİ SEÇİM MAZGALI */
     .emoji-grid {
-      display: none;
+      display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       padding: 0;
     }
-    .emoji-grid.active { display: grid; }
 
     .emoji-btn {
       background: var(--bg);
@@ -324,18 +338,19 @@
     .emoji-btn.selected { background: var(--accent); color: #fff; }
     .emoji-btn.selected span { color: #fff; }
 
+    /* KENDİ ŞARKIMIZ SATIRI */
     .my-track-cell {
-      display: none;
+      display: flex;
       align-items: center;
       gap: 12px;
       background: var(--surface);
     }
-    .my-track-cell.active { display: flex; }
     .my-track-cell img {
       width: 32px;
       height: 32px;
       object-fit: cover;
       border: 1px solid var(--grid-line);
+      flex-shrink: 0;
     }
     .my-track-info {
       font-family: 'IBM Plex Mono', monospace;
@@ -347,10 +362,7 @@
     }
     .my-track-info strong { color: var(--text); }
 
-    /* SWISS GRID ANONİM CHAT EKRANI */
-    .chat-view { display: none; }
-    .chat-view.active { display: contents; }
-
+    /* SWISS GRID ANONİM CHAT HÜCRELERİ */
     .chat-banner {
       background: var(--surface);
       display: flex;
@@ -364,6 +376,12 @@
       font-size: 10px;
       color: var(--muted);
       line-height: 1.5;
+      min-width: 0;
+    }
+    .chat-tracks-summary div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .chat-tracks-summary strong { color: var(--text); }
 
@@ -484,6 +502,7 @@
       color: #fff;
     }
 
+    /* TERMAL FİŞ MODALI */
     .receipt-modal {
       position: fixed;
       inset: 0;
@@ -532,7 +551,7 @@
 <body>
 
   <div class="swiss-grid">
-    <!-- ÜST MAZGAL -->
+    <!-- SATIR 1: ÜST MAZGAL -->
     <div class="cell">
       <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // ORTAK FREKANS</div>
     </div>
@@ -540,110 +559,111 @@
       <div class="meta-label" style="justify-content:flex-end;" id="poolStatus">ID: ---</div>
     </div>
 
-    <!-- EŞLEŞME EKRANI -->
-    <div class="match-view" id="matchView" style="display:contents;">
-      <div class="cell cell-full timer-cell">
-        <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
-        <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI ve SANATÇIYI GİRİNİZ</div>
-      </div>
+    <!-- SATIR 2: EŞLEŞME SAYACI -->
+    <div class="cell cell-full timer-cell match-only" id="timerCell">
+      <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
+      <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI GİRİNİZ</div>
+    </div>
 
-      <div class="cell cell-full stage-grid">
-        <div class="visual-stage">
-          <div id="ytPlayerWrap"><div id="ytPlayer"></div></div>
-          <div class="crosshair"></div>
-          <img id="partnerCover" class="partner-cover" src="" alt="" crossorigin="anonymous" />
+    <!-- SATIR 3: GÖRSEL & TELEMETRİ -->
+    <div class="cell cell-full stage-grid match-only" id="stageCell">
+      <div class="visual-stage">
+        <div id="ytPlayerWrap"><div id="ytPlayer"></div></div>
+        <div class="crosshair"></div>
+        <img id="partnerCover" class="partner-cover" src="" alt="" crossorigin="anonymous" />
+      </div>
+      <div class="stage-info">
+        <div class="info-block">
+          <span>KARŞI SİNYAL</span>
+          <strong id="signalState">BEKLENİYOR</strong>
         </div>
-        <div class="stage-info">
-          <div class="info-block">
-            <span>KARŞI SİNYAL</span>
-            <strong id="signalState">BEKLENİYOR</strong>
-          </div>
-          <div class="info-block">
+        <div class="info-block">
           <span>ŞARKI / KAYNAK</span>
           <strong id="artistHint">---</strong>
         </div>
-          </div>
-          <div class="info-block">
-            <span>SES AKIŞI</span>
-            <strong id="audioState">KAPALI</strong>
-          </div>
+        <div class="info-block">
+          <span>SES AKIŞI</span>
+          <strong id="audioState">KAPALI</strong>
         </div>
-      </div>
-
-      <div class="cell cell-full input-cell" id="entryForm">
-        <input
-          type="text"
-          id="songInput"
-          class="song-input"
-          placeholder="https://youtube.com/watch?v=... veya Şarkı Adı"
-          autocomplete="off"
-        />
-        <button type="button" class="btn-swiss" id="joinBtn">FREKANSA GİR →</button>
-      </div>
-
-      <div class="cell cell-full emoji-grid" id="emojiChoices">
-        <button type="button" class="emoji-btn" data-choice="yes">🎧<span>01 / TUTTU</span></button>
-        <button type="button" class="emoji-btn" data-choice="maybe">☁️<span>02 / BELKİ</span></button>
-        <button type="button" class="emoji-btn" data-choice="no">🥀<span>03 / GEÇ</span></button>
-      </div>
-
-      <div class="cell cell-full my-track-cell" id="myTrackPill">
-        <img id="myCover" src="" alt="">
-        <div class="my-track-info" id="myTrackText">yükleniyor...</div>
       </div>
     </div>
 
-    <!-- ANONİM FREKANS SOHBET EKRANI -->
-    <div class="chat-view" id="chatView">
-      <div class="cell cell-full chat-banner">
-        <div class="chat-tracks-summary">
-          <div>SEN [<span id="myAliasBadge">---</span>]: <strong id="chatMySong">---</strong></div>
-          <div>KARŞI [<span id="partnerAliasBadge">ANONİM</span>]: <strong id="chatPartnerSong">---</strong></div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-mini" id="openReceiptFromChat">FİŞ</button>
-          <button type="button" class="btn-mini" id="leaveChatBtn">ÇIK</button>
-        </div>
-      </div>
+    <!-- SATIR 4: ŞARKI GİRİŞ FORMU -->
+    <div class="cell cell-full input-cell match-only" id="entryForm">
+      <input
+        type="text"
+        id="songInput"
+        class="song-input"
+        placeholder="https://youtube.com/watch?v=... veya Şarkı Adı"
+        autocomplete="off"
+      />
+      <button type="button" class="btn-swiss" id="joinBtn">FREKANSA GİR →</button>
+    </div>
 
-      <div class="cell cell-full chat-messages" id="chatMessages">
-        <div class="sys-notice">ANONİM FREKANS KANALI AÇILDI</div>
-      </div>
+    <!-- SATIR 5: 15. SANİYE KARAR EMOJİLERİ -->
+    <div class="cell cell-full emoji-grid hidden" id="emojiChoices">
+      <button type="button" class="emoji-btn" data-choice="yes">🎧<span>01 / TUTTU</span></button>
+      <button type="button" class="emoji-btn" data-choice="maybe">☁️<span>02 / BELKİ</span></button>
+      <button type="button" class="emoji-btn" data-choice="no">🥀<span>03 / GEÇ</span></button>
+    </div>
 
-      <div class="cell cell-full typing-bar" id="typingBar">
-        <span id="typingIndicator"></span>
-      </div>
+    <!-- SATIR 6: KENDİ ŞARKIMIZ -->
+    <div class="cell cell-full my-track-cell hidden" id="myTrackPill">
+      <img id="myCover" src="" alt="">
+      <div class="my-track-info" id="myTrackText">yükleniyor...</div>
+    </div>
 
-      <div class="cell cell-full chat-input-row">
-        <input
-          type="text"
-          id="chatInput"
-          class="chat-input"
-          placeholder="Mesajını yaz..."
-          maxlength="400"
-          autocomplete="off"
-        />
-        <button type="button" class="chat-send-btn" id="chatSendBtn">GÖNDER →</button>
+    <!-- ==========================================
+         CHAT EKRANI SATIRLARI (BAŞLANGIÇTA GİZLİ)
+         ========================================== -->
+    <div class="cell cell-full chat-banner hidden" id="chatBanner">
+      <div class="chat-tracks-summary">
+        <div>SEN [<span id="myAliasBadge">---</span>]: <strong id="chatMySong">---</strong></div>
+        <div>KARŞI [<span id="partnerAliasBadge">ANONİM</span>]: <strong id="chatPartnerSong">---</strong></div>
       </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button type="button" class="btn-mini" id="openReceiptFromChat">FİŞ</button>
+        <button type="button" class="btn-mini" id="leaveChatBtn">ÇIK</button>
+      </div>
+    </div>
+
+    <div class="cell cell-full chat-messages hidden" id="chatMessages">
+      <div class="sys-notice">ANONİM FREKANS KANALI AÇILDI // KİMLİKLER GİZLİ</div>
+    </div>
+
+    <div class="cell cell-full typing-bar hidden" id="typingBar">
+      <span id="typingIndicator"></span>
+    </div>
+
+    <div class="cell cell-full chat-input-row hidden" id="chatInputRow">
+      <input
+        type="text"
+        id="chatInput"
+        class="chat-input"
+        placeholder="Anonim mesaj yaz..."
+        maxlength="400"
+        autocomplete="off"
+      />
+      <button type="button" class="chat-send-btn" id="chatSendBtn">GÖNDER →</button>
     </div>
 
     <!-- ORTAK SES SLIDER HÜCRESİ -->
-    <div class="cell cell-full volume-cell" id="volumeCell">
-      <div class="vol-label" id="volLabel">SES: %30</div>
-      <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="30" />
+    <div class="cell cell-full volume-cell hidden" id="volumeCell">
+      <div class="vol-label" id="volLabel">SES: %80</div>
+      <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="80" />
       <button type="button" class="unmute-btn" id="forcePlayBtn">▶ OYNAT</button>
     </div>
 
     <!-- ALT MAZGAL -->
     <div class="cell cell-no-bottom">
-      <div class="meta-label">ANS // GZLBLG</div>
+      <div class="meta-label">SWISS GRID // ANON-SYNC</div>
     </div>
     <div class="cell cell-right cell-no-bottom" style="text-align:right;">
-      <div class="meta-label" style="justify-content:flex-end;" id="footerStatus">2027</div>
+      <div class="meta-label" style="justify-content:flex-end;" id="footerStatus">ANS // GZLBLG 2027</div>
     </div>
   </div>
 
-  <!-- Termal Fiş Modalı -->
+  <!-- TERMAL FİŞ MODALI -->
   <div class="receipt-modal" id="receiptModal">
     <div class="receipt-paper" id="receiptPaper">
       <div class="receipt-title">ORTAK FREKANS // FİŞ</div>
@@ -768,7 +788,7 @@
     }
 
     function playPartnerAudio(sourceVal) {
-      volumeCell.classList.add("active");
+      volumeCell.classList.remove("hidden");
       const vol = parseInt(volumeSlider.value, 10);
       if (!sourceVal) return;
 
@@ -898,14 +918,13 @@
 
       myTrack = await resolveTrackInput(val);
 
-      entryForm.style.display = "none";
+      entryForm.classList.add("hidden");
       liveDot.classList.add("active");
 
-      document.getElementById("myTrackPill").classList.add("active");
+      document.getElementById("myTrackPill").classList.remove("hidden");
       document.getElementById("myCover").src = myTrack.cover;
       document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.title}</strong> // ${myTrack.artist}`;
 
-      // Varsa eski satırı temizleyip yeni satır ekle
       await sb.from("youtube_pool").delete().eq("session_id", sessionId);
 
       const { error } = await sb.from("youtube_pool").insert({
@@ -919,7 +938,7 @@
 
       if (error) {
         joinBtn.disabled = false;
-        entryForm.style.display = "flex";
+        entryForm.classList.remove("hidden");
         statusLabel.textContent = "DB HATASI: " + error.message;
         return;
       }
@@ -968,7 +987,6 @@
 
       poolChannel = sb.channel("yt_pool_changes_" + sessionId)
         .on("postgres_changes", { event: "*", schema: "public", table: "youtube_pool" }, async (payload) => {
-          // 1. Eşleştiğimiz kişi havuzdan silindiyse (Sekmeyi kapattıysa veya ÇIK dediyse)
           if (payload.eventType === "DELETE" && partnerData) {
             if (payload.old && payload.old.session_id === partnerData.session_id) {
               handlePartnerDisconnect("KARŞI SİNYAL AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
@@ -979,7 +997,6 @@
           const row = payload.new;
           if (!row) return;
 
-          // 2. Kendi kaydımız eşleştiyse
           if (row.session_id === sessionId && row.status === "matched" && !roomId) {
             roomId = row.room_id;
             const { data: partner } = await sb
@@ -994,7 +1011,6 @@
             }
           }
 
-          // 3. Karşı taraf reddettiyse ('rejected') veya onayladıysa ('approved')
           if (partnerData && row.session_id === partnerData.session_id) {
             if (row.status === "rejected") {
               handlePartnerDisconnect("KARŞI FREKANS GEÇTİ // YENİ EŞLEŞMEYE DÖNÜLÜYOR...");
@@ -1035,7 +1051,7 @@
           clearInterval(timerInterval);
           timerDisplay.innerHTML = `00:15<span class="timer-ms">.00</span>`;
           statusLabel.textContent = "KARAR ANI // FREKANS TUTTU MU?";
-          emojiChoices.classList.add("active");
+          emojiChoices.classList.remove("hidden");
         }
       }, 30);
     }
@@ -1052,7 +1068,6 @@
         const choice = btn.dataset.choice;
         btn.classList.add("selected");
 
-        // Kullanıcı 03 / GEÇ derse kendi durumunu rejected yapıp kendi ekranını da sıfırlar
         if (choice === "no") {
           await sb.from("youtube_pool").update({ status: "rejected" }).eq("session_id", sessionId);
           handlePartnerDisconnect("FREKANS GEÇİLDİ // YENİ EŞLEŞMEYE DÖNÜLÜYOR...");
@@ -1076,7 +1091,7 @@
     });
 
     // ==========================================
-    // 5. KARŞILIKLI ÇIKIŞ VE ANA EKRANA SIFIRLAMA (NEXT EŞLEŞME)
+    // 5. KARŞILIKLI ÇIKIŞ VE ANA EKRANA SIFIRLAMA
     // ==========================================
     function stopAllAudio() {
       htmlAudio.pause();
@@ -1099,7 +1114,6 @@
       clearInterval(timerInterval);
       stopAllAudio();
 
-      // Chat ekranındaysa sohbet akışına kırmızı uyarı bas
       if (chatEntered) {
         const notice = document.createElement("div");
         notice.className = "sys-notice alert";
@@ -1110,10 +1124,8 @@
         statusLabel.textContent = reasonMsg;
       }
 
-      // Kendi kaydımızı da havuzdan sil
       await sb.from("youtube_pool").delete().eq("session_id", sessionId);
 
-      // 2 saniye sonra her şeyi temizleyip ana ekrana döndür
       setTimeout(() => {
         resetToHome();
       }, 2000);
@@ -1122,7 +1134,6 @@
     function resetToHome() {
       stopAllAudio();
 
-      // Değişkenleri sıfırla
       partnerData = null;
       roomId = null;
       myDecision = null;
@@ -1135,39 +1146,43 @@
         chatChannel = null;
       }
 
-      // Arayüzü ana ekrana döndür
       document.getElementById("receiptModal").classList.remove("active");
-      document.getElementById("chatView").classList.remove("active");
-      document.getElementById("matchView").style.display = "contents";
 
-      emojiChoices.classList.remove("active");
+      // Chat hücrelerini gizle
+      document.getElementById("chatBanner").classList.add("hidden");
+      document.getElementById("chatMessages").classList.add("hidden");
+      document.getElementById("typingBar").classList.add("hidden");
+      document.getElementById("chatInputRow").classList.add("hidden");
+
+      // Eşleşme hücrelerini göster
+      document.getElementById("timerCell").classList.remove("hidden");
+      document.getElementById("stageCell").classList.remove("hidden");
+      entryForm.classList.remove("hidden");
+
+      emojiChoices.classList.add("hidden");
       document.querySelectorAll(".emoji-btn").forEach(b => b.classList.remove("selected"));
 
       partnerCover.classList.remove("visible", "half-clear", "full-clear");
       partnerCover.src = "";
 
-      volumeCell.classList.remove("active");
+      volumeCell.classList.add("hidden");
       liveDot.classList.remove("active", "green");
 
-      document.getElementById("myTrackPill").classList.remove("active");
+      document.getElementById("myTrackPill").classList.add("hidden");
       document.getElementById("signalState").textContent = "BEKLENİYOR";
       document.getElementById("artistHint").textContent = "---";
       document.getElementById("audioState").textContent = "KAPALI";
-      document.getElementById("footerStatus").textContent = "AUDIO SYNC ON";
+      document.getElementById("footerStatus").textContent = "ANS // GZLBLG 2027";
       timerDisplay.innerHTML = `00:00<span class="timer-ms">.00</span>`;
       statusLabel.textContent = "YENİ FREKANS İÇİN ŞARKI GİRİNİZ";
 
-      // Sohbet geçmişini temizle
       chatMessages.innerHTML = `<div class="sys-notice">ANONİM FREKANS KANALI AÇILDI // KİMLİKLER GİZLİ</div>`;
       typingIndicator.textContent = "";
 
-      // Giriş formunu tekrar aç
-      entryForm.style.display = "flex";
       joinBtn.disabled = false;
       songInput.focus();
     }
 
-    // Chat ekranındaki "ÇIK" butonuna basıldığında karşı tarafa haber verip ana ekrana dön
     document.getElementById("leaveChatBtn").addEventListener("click", async () => {
       stopAllAudio();
       if (chatChannel) {
@@ -1186,7 +1201,7 @@
     // ==========================================
     function onMutualMatchConfirmed() {
       chatEntered = true;
-      emojiChoices.classList.remove("active");
+      emojiChoices.classList.add("hidden");
       partnerCover.classList.add("full-clear");
       liveDot.classList.add("green");
 
@@ -1203,8 +1218,18 @@
     }
 
     function enterAnonymousChat() {
-      document.getElementById("matchView").style.display = "none";
-      document.getElementById("chatView").classList.add("active");
+      // Eşleşme hücrelerini gizle
+      document.getElementById("timerCell").classList.add("hidden");
+      document.getElementById("stageCell").classList.add("hidden");
+      entryForm.classList.add("hidden");
+      emojiChoices.classList.add("hidden");
+      document.getElementById("myTrackPill").classList.add("hidden");
+
+      // Chat hücrelerini aç
+      document.getElementById("chatBanner").classList.remove("hidden");
+      document.getElementById("chatMessages").classList.remove("hidden");
+      document.getElementById("typingBar").classList.remove("hidden");
+      document.getElementById("chatInputRow").classList.remove("hidden");
 
       document.getElementById("myAliasBadge").textContent = myAlias;
       document.getElementById("chatMySong").textContent = myTrack.title;
@@ -1256,7 +1281,6 @@
         }, 2200);
       });
 
-      // Karşı taraf ÇIK butonuna basarsa anında yakala
       chatChannel.on("broadcast", { event: "leave_room" }, () => {
         handlePartnerDisconnect("KARŞI SİNYAL ODADAN AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
       });
