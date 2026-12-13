@@ -544,7 +544,7 @@
     <div class="match-view" id="matchView" style="display:contents;">
       <div class="cell cell-full timer-cell">
         <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
-        <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI GİRİNİZ</div>
+        <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI ve SANATÇIYI GİRİNİZ</div>
       </div>
 
       <div class="cell cell-full stage-grid">
@@ -561,6 +561,7 @@
           <div class="info-block">
             <span>SANATÇI / KAYNAK</span>
             <strong id="artistHint">---</strong>
+			<strong id="songInput">---</strong>
           </div>
           <div class="info-block">
             <span>SES AKIŞI</span>
@@ -606,7 +607,7 @@
       </div>
 
       <div class="cell cell-full chat-messages" id="chatMessages">
-        <div class="sys-notice">ANONİM FREKANS KANALI AÇILDI // KİMLİKLER GİZLİ</div>
+        <div class="sys-notice">ANONİM FREKANS KANALI AÇILDI</div>
       </div>
 
       <div class="cell cell-full typing-bar" id="typingBar">
@@ -618,7 +619,7 @@
           type="text"
           id="chatInput"
           class="chat-input"
-          placeholder="Anonim mesaj yaz..."
+          placeholder="Mesajını yaz..."
           maxlength="400"
           autocomplete="off"
         />
@@ -628,17 +629,17 @@
 
     <!-- ORTAK SES SLIDER HÜCRESİ -->
     <div class="cell cell-full volume-cell" id="volumeCell">
-      <div class="vol-label" id="volLabel">SES: %80</div>
-      <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="80" />
+      <div class="vol-label" id="volLabel">SES: %30</div>
+      <input type="range" id="volumeSlider" class="swiss-slider" min="0" max="100" value="30" />
       <button type="button" class="unmute-btn" id="forcePlayBtn">▶ OYNAT</button>
     </div>
 
     <!-- ALT MAZGAL -->
     <div class="cell cell-no-bottom">
-      <div class="meta-label">SWISS GRID // ANON-SYNC</div>
+      <div class="meta-label">ANS // GZLBLG</div>
     </div>
     <div class="cell cell-right cell-no-bottom" style="text-align:right;">
-      <div class="meta-label" style="justify-content:flex-end;" id="footerStatus">AUDIO SYNC ON</div>
+      <div class="meta-label" style="justify-content:flex-end;" id="footerStatus">2027</div>
     </div>
   </div>
 
