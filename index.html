@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // SWISS GRID v4.1</title>
+  <title>ORTAK FREKANS // SWISS GRID v4.2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -74,6 +74,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
 
     .live-dot {
@@ -81,6 +82,7 @@
       height: 8px;
       background: var(--muted);
       display: inline-block;
+      flex-shrink: 0;
     }
     .live-dot.active { background: var(--accent); }
     .live-dot.green { background: var(--green); }
@@ -551,22 +553,23 @@
 <body>
 
   <div class="swiss-grid">
-    <!-- SATIR 1: ÜST MAZGAL -->
+    <!-- SATIR 1: ÜST MAZGAL (CANLI USER SAYACI + KOD ADI) -->
     <div class="cell">
       <div class="meta-label"><span class="live-dot" id="liveDot"></span>01 // ORTAK FREKANS</div>
     </div>
-    <div class="cell cell-right" style="text-align:right;">
-      <div class="meta-label" style="justify-content:flex-end;" id="poolStatus">ID: ---</div>
+    <div class="cell cell-right" style="display:flex; justify-content:flex-end; align-items:center; gap:10px;">
+      <div class="meta-label"><span class="live-dot green"></span><span id="onlineCount">1 AKTİF</span></div>
+      <div class="meta-label" style="color:var(--text);" id="poolStatus">ID: ---</div>
     </div>
 
     <!-- SATIR 2: EŞLEŞME SAYACI -->
-    <div class="cell cell-full timer-cell match-only" id="timerCell">
+    <div class="cell cell-full timer-cell" id="timerCell">
       <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
       <div class="status-label" id="statusLabel">YOUTUBE LİNKİ VEYA ŞARKI ADI GİRİNİZ</div>
     </div>
 
     <!-- SATIR 3: GÖRSEL & TELEMETRİ -->
-    <div class="cell cell-full stage-grid match-only" id="stageCell">
+    <div class="cell cell-full stage-grid" id="stageCell">
       <div class="visual-stage">
         <div id="ytPlayerWrap"><div id="ytPlayer"></div></div>
         <div class="crosshair"></div>
@@ -589,7 +592,7 @@
     </div>
 
     <!-- SATIR 4: ŞARKI GİRİŞ FORMU -->
-    <div class="cell cell-full input-cell match-only" id="entryForm">
+    <div class="cell cell-full input-cell" id="entryForm">
       <input
         type="text"
         id="songInput"
@@ -717,6 +720,25 @@
 
     const myAlias = generateAnonAlias();
     document.getElementById("poolStatus").textContent = `ID: ${myAlias}`;
+
+    // ==========================================
+    // CANLI AKTİF KULLANICI SAYACI (GLOBAL PRESENCE)
+    // ==========================================
+    const globalPresence = sb.channel("global_online_users", {
+      config: { presence: { key: sessionId } }
+    });
+
+    globalPresence
+      .on("presence", { event: "sync" }, () => {
+        const state = globalPresence.presenceState();
+        const count = Object.keys(state).length;
+        document.getElementById("onlineCount").textContent = `${count} AKTİF`;
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await globalPresence.track({ online_at: new Date().toISOString() });
+        }
+      });
 
     let myTrack = null;
     let partnerData = null;
@@ -1037,14 +1059,12 @@
         }
       });
 
-      // F5 / Sekme Kapanması / Ağ Kopması (Presence Leave) -> Anında yakalar!
       chatChannel.on("presence", { event: "leave" }, ({ key }) => {
         if (partnerData && key === partnerData.session_id) {
           handlePartnerDisconnect("KARŞI SİNYAL BAĞLANTIYI KOPARDI // ANA EKRANA DÖNÜLÜYOR...");
         }
       });
 
-      // Karşı taraftan gelen canlı mesajlar
       chatChannel.on("broadcast", { event: "chat_msg" }, (payload) => {
         const msg = payload.payload;
         if (!msg) return;
@@ -1054,7 +1074,6 @@
         appendMessageBubble(msg, false);
       });
 
-      // Canlı "Yazıyor..." sinyali
       chatChannel.on("broadcast", { event: "typing" }, (payload) => {
         const senderName = payload.payload?.alias || "KARŞI SİNYAL";
         document.getElementById("partnerAliasBadge").textContent = senderName;
@@ -1066,7 +1085,6 @@
         }, 2200);
       });
 
-      // Manuel "ÇIK" butonu sinyali
       chatChannel.on("broadcast", { event: "leave_room" }, () => {
         handlePartnerDisconnect("KARŞI SİNYAL ODADAN AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
       });
@@ -1382,6 +1400,7 @@
     });
 
     window.addEventListener("beforeunload", () => {
+      globalPresence.untrack();
       if (chatChannel) {
         chatChannel.untrack();
       }
