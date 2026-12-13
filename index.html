@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // Spotify Eşleşme</title>
+  <title>ORTAK FREKANS // YouTube Eşleşme</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --bg: #0b0b0c;
@@ -14,8 +15,8 @@
       --border: #242429;
       --text: #ededf0;
       --muted: #7c7c87;
-      --accent: #1db954;
-      --danger: #e05252;
+      --accent: #ff3b3b;
+      --green: #22c55e;
       --receipt-bg: #f4f1ea;
       --receipt-ink: #181818;
     }
@@ -69,10 +70,9 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 24px;
+      gap: 22px;
     }
 
-    /* Milisaniye Sayacı (Ortak Emanet Stili) */
     .timer-box {
       font-family: 'JetBrains Mono', monospace;
       font-size: 38px;
@@ -112,12 +112,12 @@
       height: 100%;
       object-fit: cover;
       filter: blur(28px) brightness(0.45);
-      transform: scale(1.15);
+      transform: scale(1.18);
       transition: filter 1.2s ease, transform 1.2s ease;
       opacity: 0;
     }
     .partner-cover.visible { opacity: 1; }
-    .partner-cover.half-clear { filter: blur(12px) brightness(0.7); }
+    .partner-cover.half-clear { filter: blur(11px) brightness(0.75); }
     .partner-cover.full-clear { filter: blur(0px) brightness(1); transform: scale(1); }
 
     .pulse-ring {
@@ -134,7 +134,49 @@
       100% { transform: scale(2.1); opacity: 0; }
     }
 
-    /* Kendi Çalan Şarkımız (Alt Bilgi Kartı) */
+    /* Şarkı Giriş Formu */
+    .input-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .song-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .song-input:focus {
+      border-color: var(--text);
+    }
+    .song-input::placeholder {
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      padding: 14px 28px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Kendi Seçtiğimiz Şarkı Kartı */
     .my-track-pill {
       display: flex;
       align-items: center;
@@ -160,25 +202,11 @@
     }
     .my-track-text strong { color: var(--text); font-weight: 500; }
 
-    /* Butonlar & Soft Emoji Seçim Arayüzü */
-    .btn-primary {
-      background: var(--text);
-      color: var(--bg);
-      border: none;
-      padding: 14px 28px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 0.15s, opacity 0.2s;
-    }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-primary:active { transform: scale(0.97); }
-
+    /* Soft Emoji Seçim Arayüzü */
     .emoji-choices {
       display: none;
       gap: 14px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .emoji-choices.active { display: flex; }
 
@@ -206,8 +234,8 @@
       transform: translateY(-2px);
     }
     .emoji-btn.selected {
-      border-color: var(--accent);
-      background: rgba(29, 185, 84, 0.12);
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.12);
     }
 
     /* Termal Fiş Modalı */
@@ -234,7 +262,6 @@
       font-size: 11px;
       line-height: 1.55;
       box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-      position: relative;
     }
     .receipt-divider {
       border-top: 1px dashed #888;
@@ -258,6 +285,15 @@
       );
     }
 
+    /* Gizli YouTube Oynatıcı (Eşleşince arka planda çalmak için) */
+    #ytPlayerContainer {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     footer {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
@@ -269,20 +305,29 @@
 
   <header>
     <div><span class="live-dot" id="liveDot"></span>ORTAK FREKANS</div>
-    <div id="poolCounter">HAVUZ: --</div>
+    <div id="poolCounter">HAVUZ: AKTİF</div>
   </header>
 
   <main>
     <div class="timer-box" id="timerDisplay">00:00<span class="timer-ms">.00</span></div>
-    <div class="status-label" id="statusLabel">spotify frekansı bekleniyor</div>
+    <div class="status-label" id="statusLabel">şu an aklındaki şarkıyı veya youtube linkini bırak</div>
 
     <div class="visual-stage" id="visualStage">
       <div class="pulse-ring" id="pulseRing"></div>
-      <img id="partnerCover" class="partner-cover" src="" alt="" />
+      <img id="partnerCover" class="partner-cover" src="" alt="" crossorigin="anonymous" />
     </div>
 
-    <!-- Giriş Butonu -->
-    <button class="btn-primary" id="loginBtn">Spotify ile Frekansa Gir</button>
+    <!-- Şarkı Giriş Alanı -->
+    <div class="input-group" id="entryForm">
+      <input
+        type="text"
+        id="songInput"
+        class="song-input"
+        placeholder="YouTube linki yapıştır veya 'Sanatçı - Şarkı' yaz..."
+        autocomplete="off"
+      />
+      <button class="btn-primary" id="joinBtn">Frekansa Gir</button>
+    </div>
 
     <!-- 15. Saniye Belirsiz Emoji Karar Alanı -->
     <div class="emoji-choices" id="emojiChoices">
@@ -291,14 +336,16 @@
       <button class="emoji-btn" data-choice="no">🥀<span>geç</span></button>
     </div>
 
-    <!-- Kullanıcının Kendi Çalan Şarkısı -->
+    <!-- Kullanıcının Kendi Bıraktığı Şarkı -->
     <div class="my-track-pill" id="myTrackPill" style="display:none;">
       <img id="myCover" src="" alt="">
       <div class="my-track-text" id="myTrackText">yükleniyor...</div>
     </div>
   </main>
 
-  <footer>SESSİZ EŞLEŞME PROTOKOLÜ // v1.0</footer>
+  <footer>SESSİZ EŞLEŞME PROTOKOLÜ // YT-SYNC</footer>
+
+  <div id="ytPlayerContainer"></div>
 
   <!-- Termal Fiş Ekranı -->
   <div class="receipt-modal" id="receiptModal">
@@ -311,7 +358,7 @@
       <div class="receipt-divider"></div>
       <div style="display:flex; justify-content:space-between;">
         <span>UYUM DURUMU:</span>
-        <span id="rMatchType">ANLIK EŞLEŞME</span>
+        <span id="rMatchType">FREKANS TUTTU</span>
       </div>
       <div style="display:flex; justify-content:space-between;">
         <span>BAĞLANTI SÜRESİ:</span>
@@ -325,34 +372,28 @@
     </div>
   </div>
 
-  <!-- html2canvas (Fişi PNG indirmek için) -->
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-
   <script>
     // ==========================================
-    // 1. BURAYI KENDİ BİLGİLERİNLE DOLDUR
+    // 1. SUPABASE BİLGİLERİNİ YAPIŞTIR
     // ==========================================
     const CONFIG = {
-      SPOTIFY_CLIENT_ID: "25f34b371bc74474b74c1246a70d0235",
-      REDIRECT_URI: window.location.origin + window.location.pathname,
-      SUPABASE_URL: "https://zmjeqafmkzdxudimuwjj.supabase.co/rest/v1/",
-      SUPABASE_ANON_KEY: "zmjeqafmkzdxudimuwjj"
+      SUPABASE_URL: "BURAYA_SUPABASE_URL_YAZ",
+      SUPABASE_ANON_KEY: "BURAYA_SUPABASE_ANON_KEY_YAZ"
     };
 
     const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
     const sessionId = crypto.randomUUID();
 
-    let spotifyToken = null;
     let myTrack = null;
     let partnerData = null;
     let roomId = null;
     let timerInterval = null;
     let startTime = null;
     let myDecision = null;
-    let channel = null;
 
-    // UI Elementleri
-    const loginBtn = document.getElementById("loginBtn");
+    const songInput = document.getElementById("songInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const entryForm = document.getElementById("entryForm");
     const statusLabel = document.getElementById("statusLabel");
     const timerDisplay = document.getElementById("timerDisplay");
     const liveDot = document.getElementById("liveDot");
@@ -360,142 +401,103 @@
     const emojiChoices = document.getElementById("emojiChoices");
 
     // ==========================================
-    // 2. SPOTIFY PKCE OAUTH AKIŞI
+    // 2. YOUTUBE LİNKİ VEYA ŞARKI ADI ÇÖZÜMLEYİCİ
     // ==========================================
-    function generateRandomString(length) {
-      const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-      const values = crypto.getRandomValues(new Uint8Array(length));
-      return values.reduce((acc, x) => acc + possible[x % possible.length], "");
+    function extractYouTubeId(url) {
+      const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = url.match(regExp);
+      return match ? match[1] : null;
     }
 
-    async function sha256(plain) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(plain);
-      return window.crypto.subtle.digest('SHA-256', data);
-    }
+    async function resolveTrackInput(rawInput) {
+      const query = rawInput.trim();
+      const ytId = extractYouTubeId(query);
 
-    function base64encode(input) {
-      return btoa(String.fromCharCode(...new Uint8Array(input)))
-        .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-    }
-
-    async function startSpotifyLogin() {
-      const codeVerifier = generateRandomString(64);
-      localStorage.setItem('pkce_code_verifier', codeVerifier);
-      const hashed = await sha256(codeVerifier);
-      const codeChallenge = base64encode(hashed);
-
-      const scope = 'user-read-currently-playing user-read-recently-played';
-      const authUrl = new URL("https://accounts.spotify.com/authorize");
-      authUrl.search = new URLSearchParams({
-        response_type: 'code',
-        client_id: CONFIG.SPOTIFY_CLIENT_ID,
-        scope,
-        code_challenge_method: 'S256',
-        code_challenge: codeChallenge,
-        redirect_uri: CONFIG.REDIRECT_URI,
-      }).toString();
-
-      window.location.href = authUrl.toString();
-    }
-
-    async function handleCallback() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const code = urlParams.get('code');
-      if (!code) return false;
-
-      const codeVerifier = localStorage.getItem('pkce_code_verifier');
-      const payload = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          client_id: CONFIG.SPOTIFY_CLIENT_ID,
-          grant_type: 'authorization_code',
-          code,
-          redirect_uri: CONFIG.REDIRECT_URI,
-          code_verifier: codeVerifier,
-        }),
-      };
-
-      const res = await fetch("https://accounts.spotify.com/api/token", payload);
-      const data = await res.json();
-      if (data.access_token) {
-        spotifyToken = data.access_token;
-        window.history.replaceState({}, document.title, CONFIG.REDIRECT_URI);
-        return true;
-      }
-      return false;
-    }
-
-    // ==========================================
-    // 3. SPOTIFY ANLIK / SON ŞARKIYI ÇEKME
-    // ==========================================
-    async function fetchMySpotifyTrack() {
-      // Önce o an çalan şarkıya bak
-      let res = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
-        headers: { Authorization: `Bearer ${spotifyToken}` }
-      });
-
-      if (res.status === 200) {
-        const data = await res.json();
-        if (data && data.item) {
+      // 1. Doğrudan YouTube linki girildiyse
+      if (ytId) {
+        try {
+          const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${ytId}`);
+          const data = await res.json();
           return {
-            id: data.item.id,
-            name: data.item.name,
-            artist: data.item.artists.map(a => a.name).join(", "),
-            cover: data.item.album.images[0]?.url || "",
-            isPlaying: data.is_playing
+            videoId: ytId,
+            title: data.title || "YouTube Parçası",
+            artist: data.author_name || "YouTube",
+            cover: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+          };
+        } catch {
+          return {
+            videoId: ytId,
+            title: "YouTube Frekansı",
+            artist: "Bilinmeyen Kanal",
+            cover: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
           };
         }
       }
 
-      // Çalmıyorsa en son dinlediği şarkıyı al
-      res = await fetch("https://api.spotify.com/v1/me/player/recently-played?limit=1", {
-        headers: { Authorization: `Bearer ${spotifyToken}` }
-      });
-      const recent = await res.json();
-      const item = recent.items?.[0]?.track;
-      if (item) {
-        return {
-          id: item.id,
-          name: item.name,
-          artist: item.artists.map(a => a.name).join(", "),
-          cover: item.album.images[0]?.url || "",
-          isPlaying: false
-        };
+      // 2. Şarkı / Sanatçı adı yazıldıysa (Ücretsiz iTunes Search ile kapak + tam isim bul)
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`);
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+          const track = data.results[0];
+          return {
+            videoId: null,
+            title: track.trackName,
+            artist: track.artistName,
+            cover: track.artworkUrl100.replace("100x100bb", "500x500bb")
+          };
+        }
+      } catch (e) {
+        console.warn("Metadata çekilemedi, düz metin kullanılıyor.");
       }
-      return null;
+
+      // 3. Hiçbiri bulunamazsa kullanıcının yazdığını doğrudan kullan
+      const parts = query.split("-");
+      return {
+        videoId: null,
+        title: parts[1] ? parts[1].trim() : query,
+        artist: parts[1] ? parts[0].trim() : "Özel Frekans",
+        cover: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400&q=80"
+      };
     }
 
     // ==========================================
-    // 4. SUPABASE HAVUZ & OTOMATİK EŞLEŞME
+    // 3. HAVUZA GİRİŞ & OTOMATİK EŞLEŞME
     // ==========================================
-    async function enterPool() {
-      loginBtn.style.display = "none";
-      liveDot.classList.add("active");
-      statusLabel.textContent = "şarkı frekansın okunuyor...";
-
-      myTrack = await fetchMySpotifyTrack();
-      if (!myTrack) {
-        statusLabel.textContent = "spotify geçmişi okunamadı.";
+    async function handleJoin() {
+      const val = songInput.value.trim();
+      if (!val) {
+        statusLabel.textContent = "önce bir şarkı adı veya youtube linki yaz.";
         return;
       }
 
-      // Kendi şarkımızı göster
+      joinBtn.disabled = true;
+      statusLabel.textContent = "frekans çözümleniyor...";
+
+      myTrack = await resolveTrackInput(val);
+
+      entryForm.style.display = "none";
+      liveDot.classList.add("active");
+
+      // Kendi şarkımızı altta göster
       document.getElementById("myTrackPill").style.display = "flex";
       document.getElementById("myCover").src = myTrack.cover;
-      document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.name}</strong> — ${myTrack.artist}`;
+      document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.title}</strong> — ${myTrack.artist}`;
 
-      // Havuza kendi kaydımızı ekle
-      await sb.from("spotify_pool").insert({
+      // Veritabanına yaz
+      const { error } = await sb.from("youtube_pool").insert({
         session_id: sessionId,
-        track_id: myTrack.id,
-        track_name: myTrack.name,
+        video_id: myTrack.videoId,
+        track_title: myTrack.title,
         artist_name: myTrack.artist,
-        album_art: myTrack.cover,
-        is_playing: myTrack.isPlaying,
+        cover_url: myTrack.cover,
         status: "waiting"
       });
+
+      if (error) {
+        statusLabel.textContent = "Bağlantı hatası: " + error.message;
+        return;
+      }
 
       listenToPoolChanges();
       findMatch();
@@ -504,27 +506,29 @@
     async function findMatch() {
       statusLabel.textContent = "aynı frekansta biri aranıyor...";
 
-      // Havuzda bekleyen başka birini bul (Önce aynı şarkı/sanatçı, yoksa herhangi biri)
       const { data: waiters } = await sb
-        .from("spotify_pool")
+        .from("youtube_pool")
         .select("*")
         .eq("status", "waiting")
         .neq("session_id", sessionId)
         .limit(10);
 
       if (waiters && waiters.length > 0) {
-        // Tam şarkı veya sanatçı eşleşmesi önceliği
-        let target = waiters.find(w => w.track_id === myTrack.id || w.artist_name === myTrack.artist) || waiters[0];
+        // Önce aynı şarkı veya aynı sanatçıyı giren biri var mı kontrol et
+        let target = waiters.find(w =>
+          w.track_title.toLowerCase() === myTrack.title.toLowerCase() ||
+          w.artist_name.toLowerCase() === myTrack.artist.toLowerCase()
+        ) || waiters[0];
+
         const newRoomId = "room_" + Date.now();
 
-        // İki tarafı da matched durumuna çek
-        await sb.from("spotify_pool").update({
+        await sb.from("youtube_pool").update({
           status: "matched",
           partner_session: target.session_id,
           room_id: newRoomId
         }).eq("session_id", sessionId);
 
-        await sb.from("spotify_pool").update({
+        await sb.from("youtube_pool").update({
           status: "matched",
           partner_session: sessionId,
           room_id: newRoomId
@@ -533,16 +537,15 @@
     }
 
     function listenToPoolChanges() {
-      channel = sb.channel("pool_changes")
-        .on("postgres_changes", { event: "*", schema: "public", table: "spotify_pool" }, async (payload) => {
+      sb.channel("yt_pool_changes")
+        .on("postgres_changes", { event: "*", schema: "public", table: "youtube_pool" }, async (payload) => {
           const row = payload.new;
           if (!row) return;
 
-          // Kendi kaydımız eşleştiyse
           if (row.session_id === sessionId && row.status === "matched" && !roomId) {
             roomId = row.room_id;
             const { data: partner } = await sb
-              .from("spotify_pool")
+              .from("youtube_pool")
               .select("*")
               .eq("session_id", row.partner_session)
               .single();
@@ -553,7 +556,6 @@
             }
           }
 
-          // Karşı tarafın kararı geldiyse
           if (partnerData && row.session_id === partnerData.session_id) {
             if (row.status === "rejected") {
               endConnection("karşı frekans bağlantıyı kesti.");
@@ -566,29 +568,38 @@
     }
 
     // ==========================================
-    // 5. KADEMELİ AÇILIM & MİLİSANİYE SAYACI
+    // 4. KADEMELİ AÇILIM & ARKA PLAN YOUTUBE SESİ
     // ==========================================
+    function playBackgroundYouTube(videoId) {
+      if (!videoId) return;
+      const container = document.getElementById("ytPlayerContainer");
+      container.innerHTML = `<iframe width="200" height="200" src="https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0" allow="autoplay"></iframe>`;
+    }
+
     function startSessionFlow() {
       startTime = performance.now();
-      partnerCover.src = partnerData.album_art;
+      partnerCover.src = partnerData.cover_url;
       partnerCover.classList.add("visible");
 
-      const sameSong = partnerData.track_id === myTrack.id;
-      statusLabel.textContent = sameSong
-        ? "TAM İSABET: şu an aynı şarkıdasınız..."
-        : "frekans yakalandı. ritim dinleniyor...";
+      // Karşı taraf YouTube linki girdiyse şarkıyı arka planda çalmaya başla
+      if (partnerData.video_id) {
+        playBackgroundYouTube(partnerData.video_id);
+      }
+
+      const isSame = partnerData.track_title.toLowerCase() === myTrack.title.toLowerCase();
+      statusLabel.textContent = isSame
+        ? "TAM İSABET: aynı şarkıyı bıraktınız..."
+        : "frekans yakalandı. karşı tarafın şarkısı açılıyor...";
 
       timerInterval = setInterval(() => {
         const elapsed = (performance.now() - startTime) / 1000;
         updateTimerUI(elapsed);
 
-        // 5. Saniye: Kapak biraz netleşir, sanatçı ipucu düşer
         if (elapsed >= 5 && elapsed < 15) {
           partnerCover.classList.add("half-clear");
-          statusLabel.textContent = `karşı tarafta: ${partnerData.artist_name} çalıyor...`;
+          statusLabel.textContent = `karşı frekans: ${partnerData.artist_name}`;
         }
 
-        // 15. Saniye: Karar Anı (Soft Emoji UI)
         if (elapsed >= 15) {
           clearInterval(timerInterval);
           timerDisplay.innerHTML = `00:15<span class="timer-ms">.00</span>`;
@@ -601,12 +612,9 @@
     function updateTimerUI(sec) {
       const whole = Math.floor(sec);
       const ms = Math.floor((sec - whole) * 100);
-      const sStr = String(whole).padStart(2, "0");
-      const msStr = String(ms).padStart(2, "0");
-      timerDisplay.innerHTML = `00:${sStr}<span class="timer-ms">.${msStr}</span>`;
+      timerDisplay.innerHTML = `00:${String(whole).padStart(2, "0")}<span class="timer-ms">.${String(ms).padStart(2, "0")}</span>`;
     }
 
-    // Emoji Karar Butonları
     document.querySelectorAll(".emoji-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
         if (myDecision) return;
@@ -614,19 +622,17 @@
         btn.classList.add("selected");
 
         if (choice === "no") {
-          await sb.from("spotify_pool").update({ status: "rejected" }).eq("session_id", sessionId);
+          await sb.from("youtube_pool").update({ status: "rejected" }).eq("session_id", sessionId);
           endConnection("frekans kapatıldı.");
           return;
         }
 
-        // 'yes' (🎧) veya 'maybe' (☁️) -> Ortak Emanet belirsiz onay mantığı
         myDecision = choice;
         statusLabel.textContent = "karşı tarafın onayı bekleniyor...";
-        await sb.from("spotify_pool").update({ status: "approved" }).eq("session_id", sessionId);
+        await sb.from("youtube_pool").update({ status: "approved" }).eq("session_id", sessionId);
 
-        // Karşı taraf zaten onayladıysa direkt fişi aç
         const { data: partnerCheck } = await sb
-          .from("spotify_pool")
+          .from("youtube_pool")
           .select("status")
           .eq("session_id", partnerData.session_id)
           .single();
@@ -641,50 +647,41 @@
       clearInterval(timerInterval);
       emojiChoices.classList.remove("active");
       partnerCover.classList.remove("visible");
+      document.getElementById("ytPlayerContainer").innerHTML = "";
       statusLabel.textContent = msg;
     }
 
-    // ==========================================
-    // 6. TERMAL MÜZİK FİŞİ OLUŞTURMA
-    // ==========================================
     function showThermalReceipt() {
       emojiChoices.classList.remove("active");
       partnerCover.classList.add("full-clear");
       statusLabel.textContent = "ortak frekans mühürlendi.";
 
-      const now = new Date();
-      document.getElementById("receiptDate").textContent = now.toLocaleString("tr-TR");
-      document.getElementById("rMyTrack").textContent = `${myTrack.name} - ${myTrack.artist}`;
-      document.getElementById("rPartnerTrack").textContent = `${partnerData.track_name} - ${partnerData.artist_name}`;
+      document.getElementById("receiptDate").textContent = new Date().toLocaleString("tr-TR");
+      document.getElementById("rMyTrack").textContent = `${myTrack.title} - ${myTrack.artist}`;
+      document.getElementById("rPartnerTrack").textContent = `${partnerData.track_title} - ${partnerData.artist_name}`;
 
-      const isExact = myTrack.id === partnerData.track_id;
+      const isExact = myTrack.title.toLowerCase() === partnerData.track_title.toLowerCase();
       document.getElementById("rMatchType").textContent = isExact ? "%100 AYNI ŞARKI" : "FREKANS UYUMU";
 
       document.getElementById("receiptModal").classList.add("active");
     }
 
     document.getElementById("downloadReceiptBtn").addEventListener("click", async () => {
-      const canvas = await html2canvas(document.getElementById("receiptPaper"), { scale: 2 });
+      const canvas = await html2canvas(document.getElementById("receiptPaper"), { scale: 2, useCORS: true });
       const link = document.createElement("a");
       link.download = `ortak-frekans-${Date.now()}.png`;
       link.href = canvas.toDataURL();
       link.click();
     });
 
-    // Sayfa kapanırken havuzdan temizle
     window.addEventListener("beforeunload", () => {
-      navigator.sendBeacon && sb.from("spotify_pool").delete().eq("session_id", sessionId);
+      sb.from("youtube_pool").delete().eq("session_id", sessionId);
     });
 
-    // Başlangıç Kontrolü
-    loginBtn.addEventListener("click", startSpotifyLogin);
-
-    (async () => {
-      const loggedIn = await handleCallback();
-      if (loggedIn) {
-        enterPool();
-      }
-    })();
+    joinBtn.addEventListener("click", handleJoin);
+    songInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleJoin();
+    });
   </script>
 </body>
 </html>
