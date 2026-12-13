@@ -1023,14 +1023,71 @@
     }
 
     // ==========================================
-    // 4. KADEMELİ AÇILIM & KARAR
+    // 4. KADEMELİ AÇILIM & KARAR + CANLI PRESENCE
     // ==========================================
+    function initRoomRealtime() {
+      if (chatChannel) {
+        sb.removeChannel(chatChannel);
+      }
+
+      chatChannel = sb.channel(`room_chat_${roomId}`, {
+        config: {
+          broadcast: { self: false },
+          presence: { key: sessionId }
+        }
+      });
+
+      // F5 / Sekme Kapanması / Ağ Kopması (Presence Leave) -> Anında yakalar!
+      chatChannel.on("presence", { event: "leave" }, ({ key }) => {
+        if (partnerData && key === partnerData.session_id) {
+          handlePartnerDisconnect("KARŞI SİNYAL BAĞLANTIYI KOPARDI // ANA EKRANA DÖNÜLÜYOR...");
+        }
+      });
+
+      // Karşı taraftan gelen canlı mesajlar
+      chatChannel.on("broadcast", { event: "chat_msg" }, (payload) => {
+        const msg = payload.payload;
+        if (!msg) return;
+
+        typingIndicator.textContent = "";
+        document.getElementById("partnerAliasBadge").textContent = msg.sender_alias;
+        appendMessageBubble(msg, false);
+      });
+
+      // Canlı "Yazıyor..." sinyali
+      chatChannel.on("broadcast", { event: "typing" }, (payload) => {
+        const senderName = payload.payload?.alias || "KARŞI SİNYAL";
+        document.getElementById("partnerAliasBadge").textContent = senderName;
+        typingIndicator.textContent = `● ${senderName} YAZIYOR...`;
+
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+          typingIndicator.textContent = "";
+        }, 2200);
+      });
+
+      // Manuel "ÇIK" butonu sinyali
+      chatChannel.on("broadcast", { event: "leave_room" }, () => {
+        handlePartnerDisconnect("KARŞI SİNYAL ODADAN AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
+      });
+
+      chatChannel.subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await chatChannel.track({
+            session_id: sessionId,
+            alias: myAlias
+          });
+        }
+      });
+    }
+
     function startSessionFlow() {
       startTime = performance.now();
       partnerCover.src = partnerData.cover_url;
       partnerCover.classList.add("visible");
       document.getElementById("signalState").textContent = "KİLİTLENDİ";
 
+      initRoomRealtime();
       playPartnerAudio(partnerData.video_id);
 
       const isSame = partnerData.track_title.toLowerCase() === myTrack.title.toLowerCase();
@@ -1121,6 +1178,8 @@
         chatMessages.appendChild(notice);
         chatMessages.scrollTop = chatMessages.scrollHeight;
       } else {
+        emojiChoices.classList.add("hidden");
+        document.getElementById("signalState").textContent = "BAĞLANTI KOPTU";
         statusLabel.textContent = reasonMsg;
       }
 
@@ -1148,13 +1207,11 @@
 
       document.getElementById("receiptModal").classList.remove("active");
 
-      // Chat hücrelerini gizle
       document.getElementById("chatBanner").classList.add("hidden");
       document.getElementById("chatMessages").classList.add("hidden");
       document.getElementById("typingBar").classList.add("hidden");
       document.getElementById("chatInputRow").classList.add("hidden");
 
-      // Eşleşme hücrelerini göster
       document.getElementById("timerCell").classList.remove("hidden");
       document.getElementById("stageCell").classList.remove("hidden");
       entryForm.classList.remove("hidden");
@@ -1218,14 +1275,12 @@
     }
 
     function enterAnonymousChat() {
-      // Eşleşme hücrelerini gizle
       document.getElementById("timerCell").classList.add("hidden");
       document.getElementById("stageCell").classList.add("hidden");
       entryForm.classList.add("hidden");
       emojiChoices.classList.add("hidden");
       document.getElementById("myTrackPill").classList.add("hidden");
 
-      // Chat hücrelerini aç
       document.getElementById("chatBanner").classList.remove("hidden");
       document.getElementById("chatMessages").classList.remove("hidden");
       document.getElementById("typingBar").classList.remove("hidden");
@@ -1235,8 +1290,6 @@
       document.getElementById("chatMySong").textContent = myTrack.title;
       document.getElementById("chatPartnerSong").textContent = partnerData.track_title;
       document.getElementById("footerStatus").textContent = "E2E ANON CHAT";
-
-      initChatRealtime();
     }
 
     document.getElementById("goToChatBtn").addEventListener("click", () => {
@@ -1249,44 +1302,12 @@
     });
 
     // ==========================================
-    // 7. VERİTABANISIZ %100 ANONİM CANLI SOHBET
+    // 7. SOHBET MESAJ & YAZIYOR KONTROLLERİ
     // ==========================================
     const chatMessages = document.getElementById("chatMessages");
     const chatInput = document.getElementById("chatInput");
     const chatSendBtn = document.getElementById("chatSendBtn");
     const typingIndicator = document.getElementById("typingIndicator");
-
-    function initChatRealtime() {
-      chatChannel = sb.channel(`room_chat_${roomId}`, {
-        config: { broadcast: { self: false } }
-      });
-
-      chatChannel.on("broadcast", { event: "chat_msg" }, (payload) => {
-        const msg = payload.payload;
-        if (!msg) return;
-
-        typingIndicator.textContent = "";
-        document.getElementById("partnerAliasBadge").textContent = msg.sender_alias;
-        appendMessageBubble(msg, false);
-      });
-
-      chatChannel.on("broadcast", { event: "typing" }, (payload) => {
-        const senderName = payload.payload?.alias || "KARŞI SİNYAL";
-        document.getElementById("partnerAliasBadge").textContent = senderName;
-        typingIndicator.textContent = `● ${senderName} YAZIYOR...`;
-
-        clearTimeout(typingTimeout);
-        typingTimeout = setTimeout(() => {
-          typingIndicator.textContent = "";
-        }, 2200);
-      });
-
-      chatChannel.on("broadcast", { event: "leave_room" }, () => {
-        handlePartnerDisconnect("KARŞI SİNYAL ODADAN AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
-      });
-
-      chatChannel.subscribe();
-    }
 
     function appendMessageBubble(msg, isMine) {
       const row = document.createElement("div");
@@ -1361,6 +1382,9 @@
     });
 
     window.addEventListener("beforeunload", () => {
+      if (chatChannel) {
+        chatChannel.untrack();
+      }
       fetch(`${CONFIG.SUPABASE_URL}/rest/v1/youtube_pool?session_id=eq.${sessionId}`, {
         method: "DELETE",
         headers: {
