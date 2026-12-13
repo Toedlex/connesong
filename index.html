@@ -559,9 +559,9 @@
             <strong id="signalState">BEKLENİYOR</strong>
           </div>
           <div class="info-block">
-            <span>SANATÇI / KAYNAK</span>
-            <strong id="artistHint">---</strong>
-			<strong id="song-input">---</strong>
+          <span>ŞARKI / KAYNAK</span>
+          <strong id="artistHint">---</strong>
+        </div>
           </div>
           <div class="info-block">
             <span>SES AKIŞI</span>
@@ -1028,7 +1028,7 @@
 
         if (elapsed >= 5 && elapsed < 15) {
           partnerCover.classList.add("half-clear");
-          document.getElementById("artistHint").textContent = partnerData.artist_name;
+          document.getElementById("artistHint").textContent = `${partnerData.artist_name} — ${partnerData.track_title}`;
         }
 
         if (elapsed >= 15) {
@@ -1078,16 +1078,26 @@
     // ==========================================
     // 5. KARŞILIKLI ÇIKIŞ VE ANA EKRANA SIFIRLAMA (NEXT EŞLEŞME)
     // ==========================================
+    function stopAllAudio() {
+      htmlAudio.pause();
+      htmlAudio.currentTime = 0;
+      htmlAudio.removeAttribute("src");
+      htmlAudio.load();
+
+      if (ytPlayerReady && ytPlayer && typeof ytPlayer.stopVideo === "function") {
+        ytPlayer.stopVideo();
+        if (typeof ytPlayer.clearVideo === "function") {
+          ytPlayer.clearVideo();
+        }
+      }
+    }
+
     async function handlePartnerDisconnect(reasonMsg) {
       if (isResetting) return;
       isResetting = true;
 
       clearInterval(timerInterval);
-      htmlAudio.pause();
-      htmlAudio.currentTime = 0;
-      if (ytPlayerReady && ytPlayer && typeof ytPlayer.stopVideo === "function") {
-        ytPlayer.stopVideo();
-      }
+      stopAllAudio();
 
       // Chat ekranındaysa sohbet akışına kırmızı uyarı bas
       if (chatEntered) {
@@ -1110,6 +1120,8 @@
     }
 
     function resetToHome() {
+      stopAllAudio();
+
       // Değişkenleri sıfırla
       partnerData = null;
       roomId = null;
@@ -1157,6 +1169,7 @@
 
     // Chat ekranındaki "ÇIK" butonuna basıldığında karşı tarafa haber verip ana ekrana dön
     document.getElementById("leaveChatBtn").addEventListener("click", async () => {
+      stopAllAudio();
       if (chatChannel) {
         await chatChannel.send({
           type: "broadcast",
