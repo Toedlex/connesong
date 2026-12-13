@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ORTAK FREKANS // SWISS GRID v3.1</title>
+  <title>ORTAK FREKANS // SWISS GRID v3.2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -433,6 +433,10 @@
       border: 1px dashed var(--grid-line);
       text-transform: uppercase;
     }
+    .sys-notice.alert {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
 
     .typing-bar {
       height: 28px;
@@ -597,7 +601,7 @@
         </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-mini" id="openReceiptFromChat">FİŞ</button>
-          <button type="button" class="btn-mini" onclick="location.reload()">ÇIK</button>
+          <button type="button" class="btn-mini" id="leaveChatBtn">ÇIK</button>
         </div>
       </div>
 
@@ -701,10 +705,12 @@
     let myDecision = null;
     let ytPlayer = null;
     let ytPlayerReady = false;
+    let poolChannel = null;
     let chatChannel = null;
     let typingTimeout = null;
     let lastTypingSent = 0;
     let chatEntered = false;
+    let isResetting = false;
 
     const htmlAudio = new Audio();
     htmlAudio.crossOrigin = "anonymous";
@@ -884,6 +890,7 @@
         return;
       }
 
+      isResetting = false;
       unlockAudioContext();
       joinBtn.disabled = true;
       statusLabel.textContent = "SİNYAL ÇÖZÜMLENİYOR...";
@@ -896,6 +903,9 @@
       document.getElementById("myTrackPill").classList.add("active");
       document.getElementById("myCover").src = myTrack.cover;
       document.getElementById("myTrackText").innerHTML = `<strong>${myTrack.title}</strong> // ${myTrack.artist}`;
+
+      // Varsa eski satırı temizleyip yeni satır ekle
+      await sb.from("youtube_pool").delete().eq("session_id", sessionId);
 
       const { error } = await sb.from("youtube_pool").insert({
         session_id: sessionId,
@@ -951,11 +961,24 @@
     }
 
     function listenToPoolChanges() {
-      sb.channel("yt_pool_changes")
+      if (poolChannel) {
+        sb.removeChannel(poolChannel);
+      }
+
+      poolChannel = sb.channel("yt_pool_changes_" + sessionId)
         .on("postgres_changes", { event: "*", schema: "public", table: "youtube_pool" }, async (payload) => {
+          // 1. Eşleştiğimiz kişi havuzdan silindiyse (Sekmeyi kapattıysa veya ÇIK dediyse)
+          if (payload.eventType === "DELETE" && partnerData) {
+            if (payload.old && payload.old.session_id === partnerData.session_id) {
+              handlePartnerDisconnect("KARŞI SİNYAL AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
+            }
+            return;
+          }
+
           const row = payload.new;
           if (!row) return;
 
+          // 2. Kendi kaydımız eşleştiyse
           if (row.session_id === sessionId && row.status === "matched" && !roomId) {
             roomId = row.room_id;
             const { data: partner } = await sb
@@ -970,9 +993,10 @@
             }
           }
 
+          // 3. Karşı taraf reddettiyse ('rejected') veya onayladıysa ('approved')
           if (partnerData && row.session_id === partnerData.session_id) {
             if (row.status === "rejected") {
-              endConnection("KARŞI FREKANS BAĞLANTIYI KESTİ");
+              handlePartnerDisconnect("KARŞI FREKANS GEÇTİ // YENİ EŞLEŞMEYE DÖNÜLÜYOR...");
             } else if (row.status === "approved" && myDecision && !chatEntered) {
               onMutualMatchConfirmed();
             }
@@ -1027,9 +1051,10 @@
         const choice = btn.dataset.choice;
         btn.classList.add("selected");
 
+        // Kullanıcı 03 / GEÇ derse kendi durumunu rejected yapıp kendi ekranını da sıfırlar
         if (choice === "no") {
           await sb.from("youtube_pool").update({ status: "rejected" }).eq("session_id", sessionId);
-          endConnection("FREKANS KAPATILDI");
+          handlePartnerDisconnect("FREKANS GEÇİLDİ // YENİ EŞLEŞMEYE DÖNÜLÜYOR...");
           return;
         }
 
@@ -1049,22 +1074,101 @@
       });
     });
 
-    function endConnection(msg) {
+    // ==========================================
+    // 5. KARŞILIKLI ÇIKIŞ VE ANA EKRANA SIFIRLAMA (NEXT EŞLEŞME)
+    // ==========================================
+    async function handlePartnerDisconnect(reasonMsg) {
+      if (isResetting) return;
+      isResetting = true;
+
       clearInterval(timerInterval);
-      emojiChoices.classList.remove("active");
-      partnerCover.classList.remove("visible");
-      volumeCell.classList.remove("active");
-      document.getElementById("signalState").textContent = "KOPTU";
-      document.getElementById("audioState").textContent = "KAPALI";
       htmlAudio.pause();
+      htmlAudio.currentTime = 0;
       if (ytPlayerReady && ytPlayer && typeof ytPlayer.stopVideo === "function") {
         ytPlayer.stopVideo();
       }
-      statusLabel.textContent = msg;
+
+      // Chat ekranındaysa sohbet akışına kırmızı uyarı bas
+      if (chatEntered) {
+        const notice = document.createElement("div");
+        notice.className = "sys-notice alert";
+        notice.textContent = reasonMsg;
+        chatMessages.appendChild(notice);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      } else {
+        statusLabel.textContent = reasonMsg;
+      }
+
+      // Kendi kaydımızı da havuzdan sil
+      await sb.from("youtube_pool").delete().eq("session_id", sessionId);
+
+      // 2 saniye sonra her şeyi temizleyip ana ekrana döndür
+      setTimeout(() => {
+        resetToHome();
+      }, 2000);
     }
 
+    function resetToHome() {
+      // Değişkenleri sıfırla
+      partnerData = null;
+      roomId = null;
+      myDecision = null;
+      chatEntered = false;
+      startTime = null;
+      isResetting = false;
+
+      if (chatChannel) {
+        sb.removeChannel(chatChannel);
+        chatChannel = null;
+      }
+
+      // Arayüzü ana ekrana döndür
+      document.getElementById("receiptModal").classList.remove("active");
+      document.getElementById("chatView").classList.remove("active");
+      document.getElementById("matchView").style.display = "contents";
+
+      emojiChoices.classList.remove("active");
+      document.querySelectorAll(".emoji-btn").forEach(b => b.classList.remove("selected"));
+
+      partnerCover.classList.remove("visible", "half-clear", "full-clear");
+      partnerCover.src = "";
+
+      volumeCell.classList.remove("active");
+      liveDot.classList.remove("active", "green");
+
+      document.getElementById("myTrackPill").classList.remove("active");
+      document.getElementById("signalState").textContent = "BEKLENİYOR";
+      document.getElementById("artistHint").textContent = "---";
+      document.getElementById("audioState").textContent = "KAPALI";
+      document.getElementById("footerStatus").textContent = "AUDIO SYNC ON";
+      timerDisplay.innerHTML = `00:00<span class="timer-ms">.00</span>`;
+      statusLabel.textContent = "YENİ FREKANS İÇİN ŞARKI GİRİNİZ";
+
+      // Sohbet geçmişini temizle
+      chatMessages.innerHTML = `<div class="sys-notice">ANONİM FREKANS KANALI AÇILDI // KİMLİKLER GİZLİ</div>`;
+      typingIndicator.textContent = "";
+
+      // Giriş formunu tekrar aç
+      entryForm.style.display = "flex";
+      joinBtn.disabled = false;
+      songInput.focus();
+    }
+
+    // Chat ekranındaki "ÇIK" butonuna basıldığında karşı tarafa haber verip ana ekrana dön
+    document.getElementById("leaveChatBtn").addEventListener("click", async () => {
+      if (chatChannel) {
+        await chatChannel.send({
+          type: "broadcast",
+          event: "leave_room",
+          payload: { alias: myAlias }
+        });
+      }
+      await sb.from("youtube_pool").delete().eq("session_id", sessionId);
+      resetToHome();
+    });
+
     // ==========================================
-    // 5. KARŞILIKLI ONAY -> FİŞ + ANONİM CHAT
+    // 6. KARŞILIKLI ONAY -> FİŞ + ANONİM CHAT
     // ==========================================
     function onMutualMatchConfirmed() {
       chatEntered = true;
@@ -1106,7 +1210,7 @@
     });
 
     // ==========================================
-    // 6. VERİTABANISIZ %100 ANONİM CANLI SOHBET (BROADCAST)
+    // 7. VERİTABANISIZ %100 ANONİM CANLI SOHBET
     // ==========================================
     const chatMessages = document.getElementById("chatMessages");
     const chatInput = document.getElementById("chatInput");
@@ -1136,6 +1240,11 @@
         typingTimeout = setTimeout(() => {
           typingIndicator.textContent = "";
         }, 2200);
+      });
+
+      // Karşı taraf ÇIK butonuna basarsa anında yakala
+      chatChannel.on("broadcast", { event: "leave_room" }, () => {
+        handlePartnerDisconnect("KARŞI SİNYAL ODADAN AYRILDI // ANA EKRANA DÖNÜLÜYOR...");
       });
 
       chatChannel.subscribe();
